@@ -221,8 +221,16 @@ else
   done
   if [ "${#MISSING_ONLINE[@]}" -gt 0 ]; then
     echo "[INFO] 正在自动补齐缺失的系统依赖包: ${MISSING_ONLINE[*]}"
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
-      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${MISSING_ONLINE[@]}" || \
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
+    # 修复社区 20261101 底包残留高版本 python3-pkg-resources (78.x) 与官方源 python3-setuptools (68.x) 冲突
+    _st_cand="$(apt-cache policy python3-setuptools 2>/dev/null | awk '/Candidate:/{print $2}')"
+    _pr_inst="$(dpkg-query -W -f='${Version}' python3-pkg-resources 2>/dev/null || true)"
+    _EXTRA_APT_ARGS=()
+    if [ -n "$_st_cand" ] && [ "$_st_cand" != "(none)" ] && [ -n "$_pr_inst" ] && [ "$_pr_inst" != "$_st_cand" ]; then
+      echo "[INFO] 自动对齐 python3-pkg-resources ($_pr_inst -> $_st_cand) 以消除社区底包依赖冲突..."
+      _EXTRA_APT_ARGS=(--allow-downgrades "python3-pkg-resources=$_st_cand")
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${_EXTRA_APT_ARGS[@]}" "${MISSING_ONLINE[@]}" || \
       echo "[WARN] 部分 apt 依赖包安装未完成，请检查网络连接后重试: ${MISSING_ONLINE[*]}" >&2
   fi
 fi
