@@ -1,0 +1,12 @@
+# ThinkSmart View 本地 xiaozhi-hub 默认覆盖配置模板（首次安装自动复制为 data/.config.yaml）
+# 请在统一管理后台 http://<设备IP>:18091/admin/ 中配置大模型 API Key 与语音选项。
+server:
+  ip: 127.0.0.1
+  port: 16689
+  http_port: 16688
+  websocket: ws://127.0.0.1:16689/xiaozhi/v1/
+  timezone_offset: +8
+  auth:
+    enabled: false
+    allowed_devices: []
+  auth_key: "REPLACE_WITH_RANDOM_32_CHAR_SECRET"

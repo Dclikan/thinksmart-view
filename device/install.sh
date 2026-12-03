@@ -333,13 +333,32 @@ rm -rf \
   /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/config/assets/wakeup_words.wav \
   /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/config/assets/max_output_size.wav
 install -d -o ubuntu -g ubuntu -m 0700 /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data
-install -o ubuntu -g ubuntu -m 0644 \
-  "$SCRIPT_DIR/xiaozhi-hub/main/xiaozhi-server/data/.config.example.yaml" \
-  /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.example.yaml
-if [ ! -f /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml ]; then
-  install -o ubuntu -g ubuntu -m 0600 \
+if [ -f "$SCRIPT_DIR/xiaozhi-hub/main/xiaozhi-server/data/.config.example.yaml" ]; then
+  install -o ubuntu -g ubuntu -m 0644 \
     "$SCRIPT_DIR/xiaozhi-hub/main/xiaozhi-server/data/.config.example.yaml" \
-    /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml
+    /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.example.yaml
+fi
+if [ ! -f /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml ]; then
+  if [ -f "$SCRIPT_DIR/xiaozhi-hub/main/xiaozhi-server/data/.config.example.yaml" ]; then
+    install -o ubuntu -g ubuntu -m 0600 \
+      "$SCRIPT_DIR/xiaozhi-hub/main/xiaozhi-server/data/.config.example.yaml" \
+      /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml
+  else
+    cat > /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml <<'YAML'
+server:
+  ip: 127.0.0.1
+  port: 16689
+  http_port: 16688
+  websocket: ws://127.0.0.1:16689/xiaozhi/v1/
+  timezone_offset: +8
+  auth:
+    enabled: false
+    allowed_devices: []
+  auth_key: "REPLACE_WITH_RANDOM_32_CHAR_SECRET"
+YAML
+    chown ubuntu:ubuntu /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml
+    chmod 0600 /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml
+  fi
   _rand_hex="$(tr -d '-' < /proc/sys/kernel/random/uuid 2>/dev/null || od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
   [ -n "$_rand_hex" ] && sed -i "s/REPLACE_WITH_RANDOM_32_CHAR_SECRET/${_rand_hex}/g" /home/ubuntu/xiaozhi-hub-server/main/xiaozhi-server/data/.config.yaml
 fi
