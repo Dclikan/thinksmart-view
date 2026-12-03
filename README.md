@@ -2,7 +2,15 @@
 
 **[🇨🇳 简体中文](README.md) | [🇺🇸 English](README_EN.md)** · **[📘 安装后配置清单与大模型选型指南](docs/USER_GUIDE.md)**
 
-将联想 **ThinkSmart View（型号 `CD-18781Y`：Qualcomm APQ8053 / 2GB RAM / 8GB eMMC / 8" `1280×800` IPS 触控屏 / TAS5782M Hi-Fi 功放 / 双数字麦克风阵列 / S5KC505A 前置摄像头 / BMA253 重力传感器）** 彻底改造为一台运行在 **Ubuntu 24.04 + Wayland (Weston) + PipeWire** 上的**原生融合语音智能桌面中枢 + AI 动态黑板讲题教师 + 统一网页管理后台**，并可选配套 **Apple Silicon Mac (`MLX` / `llama.cpp`)** 本地低延迟语音克隆与端到端加密视觉算力伴侣。
+将联想 **ThinkSmart View（型号 `CD-18781Y`：Qualcomm APQ8053 / 2GB RAM / 8GB eMMC / 8" `1280×800` IPS 触控屏 / TAS5782M Hi-Fi 功放 / 双数字麦克风阵列 / S5KC505A 前置摄像头 / BMA253 重力传感器）** 彻底改造为一台运行在 **Ubuntu 24.04 + Wayland (Weston) + PipeWire** 上的**原生融合语音智能桌面中枢（内置汽水音乐） + AI 动态黑板讲题教师 + 统一网页管理后台**，并可选配套 **Apple Silicon Mac (`MLX` / `llama.cpp`)** 本地低延迟语音克隆与端到端加密视觉算力伴侣。
+
+### ⚡ 已刷 Ubuntu 底包设备：单行一键安装 / 升级
+
+若您的 ThinkSmart View 已经刷入 Ubuntu 24.04 底包（或已安装旧版系统），SSH 登录设备后直接复制运行以下单行命令即可自动拉取本仓库、完成自检并一键全量安装/升级（幂等安全，自动保留已有配置与密钥）：
+
+```bash
+([ -d ~/thinksmart-view/.git ] && git -C ~/thinksmart-view pull --ff-only || git clone --depth 1 https://github.com/Dclikan/thinksmart-view.git ~/thinksmart-view) && bash ~/thinksmart-view/device/install.sh --check && sudo bash ~/thinksmart-view/device/install.sh --apply && sudo reboot
+```
 
 ---
 
@@ -12,6 +20,7 @@
 > **1. 原生融合架构（告别外挂补丁与独立黑屏语音页）**
 > - **小智双核心原生收编**：已将语音客户端（`device/xiaozhi-client/`，`1.0.0-self`）与本地对话中枢（`device/xiaozhi-hub/`，`:16688`/`:16689`）完整原生合入本仓库（内置 WebRTC 回声消除混音桥接、11 项整机屏幕/音乐/黑板/系统 MCP 语音工具、`64kbps` Opus、流式 TTS 首字快切与进程内 WAV 极速解码），永久停用第三方在线自动覆盖更新。
 > - **顶部「灵动胶囊 + 11 类可交互富媒体卡片」**：默认唤醒词 **`你好小智`**。唤醒不再切换黑屏语音页，直接在当前页面顶部浮出**灵动胶囊**与**富媒体交互卡片**（天气、无损音乐、闹钟、计时器、倒数日、留言、新闻、服务器、AI 讲题、亮度、音量均可直接点按操控；听歌唤醒自动柔和压低音量 `listen_duck` 并支持免唤醒连续追问）。
+> - **原生汽水音乐双模式引擎**：内置汽水音乐（`qishui_provider.py`），支持**抖音 App 扫码登录**、独立 `qishui-api` 服务优先对接 + 本机纯 Python H5 直连兜底，并通过 `spade_a` 密钥解析与 `ffmpeg -decryption_key` 实现加密音频零额外内存流式播放；完整保留 76 路电台/听书、双层助眠白噪音与 U 盘曲库。
 > - **全新 9 分区触控设置中心 & 全模块常驻秒开**：大屏内置 `显示 / 声音 / 网络 / 小智 / 对话 / 天气 / 音乐 / 学习 / 系统` 9 大分区，支持触屏选 Wi-Fi 填密码、AirPlay 投屏与蓝牙音箱一键开关、**输入拼音或汉字实时搜索全国区县城市天气**；核心服务与子页常驻内存预热，AI 讲题、管理后台、歌单与设置均在 **`5～20 ms` 内零等待秒开**。
 
 > [!TIP]
@@ -86,7 +95,7 @@
 SSH 登录到刚连上 Wi-Fi 的设备，执行以下 4 行命令即可自动装齐全部核心代码、系统依赖包、Python 运行环境、前置摄像头 `S5KC505A` 设备树补丁、`UxPlay 1.74` 重力旋转投屏、蓝牙高清 `AAC` 编码及全部常驻/守护服务：
 
 ```bash
-git clone https://github.com/fubin0478/thinksmart-view.git
+git clone https://github.com/Dclikan/thinksmart-view.git
 cd thinksmart-view
 bash device/install.sh --check          # 装前只读结构与脚本 AST 语法校验
 sudo bash device/install.sh --apply     # 一键全量部署（首次自动初始化唤醒词「你好小智」与后台口令 admin/admin）
@@ -95,7 +104,7 @@ sudo reboot                             # 重启以激活前置摄像头设备�
 
 #### 方式 B：全离线裸机装机包安装 / 从老机器一键克隆迁移配置
 
-若您有多台设备需要批量装机，或希望将现役机器的配置（闹钟、城市、唤醒词、API Key、QQ 音乐登录态等）一键迁移到新机器：
+若您有多台设备需要批量装机，或希望将现役机器的配置（闹钟、城市、唤醒词、API Key、汽水音乐登录态等）一键迁移到新机器：
 
 1. **导出备份或生成离线装机包（可选）**：
    - 在老机器网页后台 `http://<老机器IP>:18091/admin/` →「系统与设备」→ **「整机配置备份导出与恢复」**，可一键导出 **「脱敏配置包」** 或 **「完整迁移备份包」**（或命令行执行 `sudo /usr/local/sbin/thinksmart-backup export --mode full --out /tmp/ts-backup.tar.gz`）；
@@ -179,7 +188,7 @@ sudo reboot                             # 重启以激活前置摄像头设备�
 | :---: | :---: | :---: |
 | ![管理后台大模型总控](docs/images/admin-settings-llm.png) | ![AI讲题独立模型配置](docs/images/admin-settings-tutor.png) | ![语音合成与离线识别设置](docs/images/admin-settings-voice.png) |
 
-| 无损音乐与 76 路高清电台 / 听书 | 番茄专注计时与自然双层声景 | 服务器实时探针与账期流量看板 |
+| 汽水音乐与 76 路高清电台 / 听书 | 番茄专注计时与自然双层声景 | 服务器实时探针与账期流量看板 |
 | :---: | :---: | :---: |
 | ![无损音乐与高清网络电台](docs/images/music-radio.jpg) | ![专注计时与自然声景](docs/images/focus-soundscape.jpg) | ![服务器实时监控看板](docs/images/server-monitor.jpg) |
 
@@ -195,7 +204,7 @@ flowchart LR
         Hub["xiaozhi-hub (:16688 / :16689)<br/>原生合入 64kbps Opus / 流式快切 TTS / 本地离线 ASR"]
         Overlay["home_overlay.js + kiosk_overlay.js<br/>顶部灵动胶囊 + 11 类富媒体卡片 + 子页常驻秒切"]
         Home["thinksmart-home (:8095)<br/>主页 / 多城天气预热 / 法定节假日日历 / 闹钟留言 / 倒数日"]
-        Music["thinksmart-qqmusic (:8091)<br/>QQ音乐 SQ 无损 + 76 电台/听书 + 双层助眠声景"]
+        Music["thinksmart-qqmusic (:8091)<br/>汽水音乐双模引擎 + 76 电台/听书 + 双层助眠声景"]
         Monitor["thinksmart-monitor (:8092)<br/>Nezha 实时探针看板 + 月流量账本"]
         Intercom["thinksmart-intercom (:8093 / :18091)<br/>S5KC505A 可视对讲 + /admin/ /tutor/ /study/ 门卫反代"]
         Tutor["thinksmart-tutor (:8096 常驻)<br/>AI 黑板微课 / 手机拍题 / 高拍仪静默伴写 / 中英听写"]
@@ -223,7 +232,7 @@ flowchart LR
 | [`device/xiaozhi-client/`](device/xiaozhi-client/) | `/opt/thinksmart/client/1.0.0-self` (`current` 软链) | 自主版语音客户端：Sherpa-ONNX 中文唤醒、硬件 WebRTC AEC 桥接、11 项 `self.*` 屏幕/播控工具与 `:8090` 9 分区设置宿主 |
 | [`device/xiaozhi-hub/`](device/xiaozhi-hub/) | `/home/ubuntu/xiaozhi-hub-server` | 自主版语音对话中枢：原生合入 `64kbps` Opus、流式 TTS 首句快切、本机离线 ASR、音乐/天气/联网搜索插件与连接池复用 |
 | [`device/home/`](device/home/) | `/usr/local/bin/thinksmart-home.py` (`:8095`) | 自有桌面主页：多城天气后台保鲜、国务院节假日/调休工作日历、双向语音留言板、公农历倒数日、桌面计时器与竖版「接下来」 |
-| [`device/qqmusic/`](device/qqmusic/) | `/usr/local/bin/thinksmart-qqmusic.py` (`:8091`) | 独立 QQ 音乐 HD：扫码绿钻 VIP 自动续期、`SQ FLAC` 无损、76 路电台/听书断点续播、U 盘曲库与双层助眠白噪音 |
+| [`device/qqmusic/`](device/qqmusic/) | `/usr/local/bin/thinksmart-qqmusic.py` (`:8091`) | 汽水音乐 HD + 电台服务：抖音 App 扫码登录、`qishui-api` + 本机 H5 双模兜底、`spade_a` 流式解密、76 路电台/听书、U 盘曲库与双层助眠白噪音 |
 | [`device/monitor/`](device/monitor/) | `/usr/local/bin/thinksmart-monitor.py` (`:8092`) | 哪吒多节点实时监控看板 + 顶层全屏路由与灵动胶囊叠加层 `home_overlay.js` |
 | [`device/tutor/`](device/tutor/) | `/usr/local/bin/thinksmart-tutor.py` (`:8096`) | 常驻内存 AI 拍题黑板老师：苏格拉底 4 步启发、手机整页作业夹、USB 高拍仪静默伴写、中英自助听写与艾宾浩斯错题本 |
 | [`device/admin/`](device/admin/) | `/usr/local/bin/thinksmart-admin.py` (`:8097`) | 常驻内存统一 Web 管理后台：全链路模型/语音/唤醒词配置、20 项在线自检、Clash 代理面板与整机备份导出/恢复 |
@@ -233,6 +242,15 @@ flowchart LR
 | [`device/prebuilt/arm64/`](device/prebuilt/arm64/) & [`device/configs/`](device/configs/) | `/boot/*.dtb` + `/etc/systemd/*` + PipeWire | 经 SHA256 校验的前置摄像头设备树补丁、软 ISP 采集器、AirPlay 重力旋转库、蓝牙 AAC 插件与 58 项底层 systemd/音频防爆音规则 |
 | [`tools/`](tools/) | 开发机跨平台维护工具 | `sync_device.py`（SHA256 零漂移对比、自动备份与按模块热同步）与 `build_baremetal_package.py`（生成全离线裸机装机包） |
 | [`mac-companion/`](mac-companion/) | Apple Silicon Mac 选配算力端 | `MLX` 本地 `Qwen3-ASR` + `Qwen3-TTS` 多风格流式语音克隆与 `Qwen3.5-9B` 端到端加密伴学视觉桥接 |
+
+---
+
+## 汽水音乐配置说明（开箱即用 + 可选独立 API 增强）
+
+- **默认免额外部署模式（本机 H5 直连兜底）**：安装后无需外部服务即可直接浏览发现推荐歌单、收听免费曲目与 76 路电台/白噪音，并可在大屏「音乐 → 账号」使用已登录的**抖音 App** 扫码登录。
+- **可选独立 `qishui-api` 增强模式（推荐用于完整搜索与 VIP 曲库）**：
+  1. 在局域网 Mac / NAS / Docker 或设备本机运行 [`guowenye/qishui-api`](https://github.com/guowenye/qishui-api)（默认端口 `3300`）；
+  2. 在设备大屏打开 **「音乐 → 账号」**，右侧输入框填入 `http://<服务IP>:3300` 点击 **「保存」**（或调用 `POST http://127.0.0.1:8091/api/music/qishui_config` 传入 `{"api_base": "http://<IP>:3300"}`）即可自动启用完整 API 与 `spade_a` 加密流实时解密。
 
 ---
 
@@ -262,4 +280,4 @@ sudo /usr/local/sbin/thinksmart-backup export --mode full --out /tmp/ts-full.tar
 
 ## License
 
-Copyright (c) 2026 fubin0478. 本项目采用 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 开源许可协议发布（[`device/prebuilt/arm64/`](device/prebuilt/arm64/) 下的预编译硬件增强组件遵循其各自上游开源协议，详见 [`device/prebuilt/arm64/README.md`](device/prebuilt/arm64/README.md)）。
+Copyright (c) 2026 fubin0478 (upstream) & Dclikan (Soda Music / Qishui edition). 本项目基于上游 `fubin0478/thinksmart-view` 定制升级，采用 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 开源许可协议发布（[`device/prebuilt/arm64/`](device/prebuilt/arm64/) 下的预编译硬件增强组件遵循其各自上游开源协议，详见 [`device/prebuilt/arm64/README.md`](device/prebuilt/arm64/README.md)）。

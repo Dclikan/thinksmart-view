@@ -13,7 +13,7 @@ Once `sudo bash device/install.sh --apply && sudo reboot` completes, hardware dr
 | **Core Required** | **XiaoZhi Voice Assistant (`你好小智`), Screen Navigation & AI Tutor Fallback** | One cloud LLM API key (DeepSeek / Qwen / Zhipu GLM / Doubao / OpenAI-compatible) | **Yes (only required item)** | Zhipu `glm-4-flash` is **free**; typical home use is ~$0.2–$1/month |
 | **Recommended for Tutor** | **AI Blackboard Tutor (Phone Photo / Doc-Cam Silent Co-Write / Dictation)** | 3-tier Vision (VL) + Reasoning LLM keys (**inherits XiaoZhi's LLM if left blank**) + **externally powered 5V/PD USB Hub** for USB Doc-Cam/drives | Strongly recommended for photo homework | `qwen-vl-plus` / free `glm-4v-flash` / `gpt-4o` |
 | **Recommended** | **Live Weather, 24h Curve, AQI & Sunrise/Sunset Auto-Theme** | **QWeather** `API Host` + `API Key` ([dev.qweather.com](https://dev.qweather.com/)) | Recommended | Free personal developer tier |
-| **Optional** | **QQ Music SQ FLAC & Playlists** | Scan QR code on the Music screen with mobile QQ / WeChat (auto-renews session) | Optional (76 radio streams work without login) | Free / VIP for SQ FLAC |
+| **Optional** | **Soda Music (Qishui) Playlists & High-Bitrate Streams** | Scan QR code on the Music screen with **Douyin App**, or point to an optional `qishui-api` (`:3300`) instance | Optional (recommended playlists & 76 radio streams work without login) | Free / Soda VIP (built-in `spade_a` decryption) |
 | **Zero-Config** | **9-Section Touch Settings (Wi-Fi / AirPlay / Pinyin City Search), Admin Console (`admin/admin`), Full Backup/Restore, 76 Radio Streams, Noise Mixer, Offline Sherpa-ONNX ASR & 14 EdgeTTS Voices** | **No external accounts or keys required** | Ready out of the box | **$0** |
 
 ---

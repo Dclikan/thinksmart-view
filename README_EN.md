@@ -2,7 +2,15 @@
 
 **[🇨🇳 简体中文](README.md) | [🇺🇸 English](README_EN.md)** · **[📘 Post-Install Setup & LLM Selection Guide](docs/USER_GUIDE_EN.md)**
 
-Turn a Lenovo **ThinkSmart View (`CD-18781Y`: Qualcomm APQ8053 / 2GB RAM / 8GB eMMC / 8" `1280×800` IPS Touch Display / TAS5782M Hi-Fi Amp / Dual DMIC Array / S5KC505A Front Camera / BMA253 Accelerometer)** into an all-in-one **Ubuntu 24.04 + Wayland (Weston) + PipeWire Unified Voice Desktop Hub, AI Interactive Blackboard Tutor, and Web Admin Console**, with an optional **Apple Silicon Mac (`MLX` / `llama.cpp`)** local compute companion for low-latency voice cloning and E2EE vision inference.
+Turn a Lenovo **ThinkSmart View (`CD-18781Y`: Qualcomm APQ8053 / 2GB RAM / 8GB eMMC / 8" `1280×800` IPS Touch Display / TAS5782M Hi-Fi Amp / Dual DMIC Array / S5KC505A Front Camera / BMA253 Accelerometer)** into an all-in-one **Ubuntu 24.04 + Wayland (Weston) + PipeWire Unified Voice Desktop Hub (with built-in Soda Music / Qishui Music), AI Interactive Blackboard Tutor, and Web Admin Console**, with an optional **Apple Silicon Mac (`MLX` / `llama.cpp`)** local compute companion for low-latency voice cloning and E2EE vision inference.
+
+### ⚡ One-Liner Quick Install / Upgrade (Ubuntu 24.04 Base Ready)
+
+If your ThinkSmart View is already running the Ubuntu 24.04 base image (or an earlier release), SSH into the device and run this single command to install or upgrade idempotently while preserving existing configs and keys:
+
+```bash
+([ -d ~/thinksmart-view/.git ] && git -C ~/thinksmart-view pull --ff-only || git clone --depth 1 https://github.com/Dclikan/thinksmart-view.git ~/thinksmart-view) && bash ~/thinksmart-view/device/install.sh --check && sudo bash ~/thinksmart-view/device/install.sh --apply && sudo reboot
+```
 
 ---
 
@@ -69,7 +77,7 @@ Turn a Lenovo **ThinkSmart View (`CD-18781Y`: Qualcomm APQ8053 / 2GB RAM / 8GB e
 SSH into the freshly networked ThinkSmart View and run:
 
 ```bash
-git clone https://github.com/fubin0478/thinksmart-view.git
+git clone https://github.com/Dclikan/thinksmart-view.git
 cd thinksmart-view
 bash device/install.sh --check          # Read-only directory & Python/Bash syntax check
 sudo bash device/install.sh --apply     # Full idempotent install (camera DTB, UxPlay 1.74, AAC, all services)
@@ -144,7 +152,7 @@ For air-gapped installs or cloning an existing unit's settings onto a new unit:
 | :---: | :---: | :---: |
 | ![Admin LLM Settings](docs/images/admin-settings-llm.png) | ![Admin AI Tutor Settings](docs/images/admin-settings-tutor.png) | ![Admin Voice Settings](docs/images/admin-settings-voice.png) |
 
-| Lossless QQ Music & 76 HD Radio Streams | Pomodoro Focus & Dual-Layer Soundscapes | Nezha Server Probe Dashboard |
+| Soda Music (Qishui) & 76 HD Radio Streams | Pomodoro Focus & Dual-Layer Soundscapes | Nezha Server Probe Dashboard |
 | :---: | :---: | :---: |
 | ![Lossless Music and Radio](docs/images/music-radio.jpg) | ![Focus and Soundscape](docs/images/focus-soundscape.jpg) | ![Server Monitor](docs/images/server-monitor.jpg) |
 
@@ -152,7 +160,7 @@ For air-gapped installs or cloning an existing unit's settings onto a new unit:
 
 ## Repository Layout & Maintenance Tools
 
-- `device/`: Full device stack (`xiaozhi-client`, `xiaozhi-hub`, `home`, `qqmusic`, `monitor`, `intercom`, `study`, `tutor`, `admin`, `kiosk`, `system`, `prebuilt/arm64`, `configs`, `tests`, and idempotent `install.sh`).
+- `device/`: Full device stack (`xiaozhi-client`, `xiaozhi-hub`, `home`, `qqmusic` [Soda Music / Qishui provider + radio/ambient engine], `monitor`, `intercom`, `study`, `tutor`, `admin`, `kiosk`, `system`, `prebuilt/arm64`, `configs`, `tests`, and idempotent `install.sh`).
 - `tools/`: Cross-platform `sync_device.py` (SHA256 diff, atomic backup & selective live sync) and `build_baremetal_package.py` (offline installer generator).
 - `mac-companion/`: Optional Apple Silicon `MLX` voice cloning (`Qwen3-ASR` + `Qwen3-TTS`) & `Qwen3.5-9B` E2EE study-vision companion scripts.
 - `docs/`: Bilingual post-install setup & model selection guides (`USER_GUIDE.md` / `USER_GUIDE_EN.md`).
@@ -161,4 +169,4 @@ For air-gapped installs or cloning an existing unit's settings onto a new unit:
 
 ## License
 
-Copyright (c) 2026 fubin0478. Released under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE) (hardware binaries in [`device/prebuilt/arm64/`](device/prebuilt/arm64/) follow their respective upstream open-source licenses; see [`device/prebuilt/arm64/README.md`](device/prebuilt/arm64/README.md)).
+Copyright (c) 2026 fubin0478 (upstream) & Dclikan (Soda Music / Qishui edition). Released under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE) (hardware binaries in [`device/prebuilt/arm64/`](device/prebuilt/arm64/) follow their respective upstream open-source licenses; see [`device/prebuilt/arm64/README.md`](device/prebuilt/arm64/README.md)).
