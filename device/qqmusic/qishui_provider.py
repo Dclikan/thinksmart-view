@@ -51,19 +51,43 @@ PASSPORT_FIXED = {
     'version_code': '30020100',
 }
 
-# 保留兼容的数字榜单 ID（供桌面榜单 Tab 与小智语音“播放热歌榜/新歌榜”直接命中）
+# 汽水音乐官方场景模式列表（对应手机 App「模式」选择，id 即官方 scene_mode_id / radio_id）
 TOPLISTS = [
-    {'id': 26, 'name': '🔥 汽水热歌', 'desc': '汽水音乐全网最热流行单曲', 'kw': '热歌 流行', 'slot': 0},
-    {'id': 62, 'name': '🚀 飙升推荐', 'desc': '热度急速上升的抖音爆款新曲', 'kw': '抖音 飙升 热歌', 'slot': 1},
-    {'id': 27, 'name': '🆕 新歌首发', 'desc': '最新发行的华语及全球新歌', 'kw': '新歌 首发', 'slot': 2},
-    {'id': 4,  'name': '💎 发现精选', 'desc': '汽水发现页编辑精选推荐', 'kw': '精选 好听', 'slot': 3},
-    {'id': 5,  'name': '🇨🇳 华语金曲', 'desc': '最受欢迎华语流行歌曲', 'kw': '华语 经典 流行', 'slot': 4},
-    {'id': 59, 'name': '🇭🇰 粤语经典', 'desc': '经典与最新粤语金曲', 'kw': '粤语 经典', 'slot': 5},
-    {'id': 61, 'name': '🎸 民谣治愈', 'desc': '温柔民谣与治愈系好歌', 'kw': '民谣 治愈', 'slot': 6},
-    {'id': 3,  'name': '🌍 欧美热单', 'desc': '欧美流行热单精选', 'kw': '欧美 流行', 'slot': 7},
-    {'id': 16, 'name': '🎧 节奏电音', 'desc': '动感节拍与潮流电子音乐', 'kw': '电音 节奏', 'slot': 8},
-    {'id': 17, 'name': '🎹 轻音纯享', 'desc': '适合专注、阅读与放松的纯音乐', 'kw': '纯音乐 轻音乐', 'slot': 9},
+    {'id': 9,  'name': '🎵 抖音漫游', 'desc': '抖音热门与潮流金曲漫游推荐', 'sub': 'scene_mode_douyin_roam'},
+    {'id': 4,  'name': '🌙 深夜 EMO', 'desc': '夜深人静时的情绪共鸣单曲', 'sub': 'scene_mode_emo'},
+    {'id': 8,  'name': '😴 助眠模式', 'desc': '轻柔舒缓的睡前助眠音乐流', 'sub': 'scene_mode_bedtime'},
+    {'id': 7,  'name': '🎧 DJ模式',   'desc': '动感节拍与热门 DJ 混音', 'sub': 'scene_mode_dj'},
+    {'id': 3,  'name': '🍃 Chill 放松', 'desc': '轻松慵懒的午后放松氛围', 'sub': 'scene_mode_chill'},
+    {'id': 2,  'name': '🏃 动感健身', 'desc': '高燃节拍助力运动与健身', 'sub': 'scene_mode_sport'},
+    {'id': 1,  'name': '🚇 通勤必听', 'desc': '上下班路上的节奏好歌', 'sub': 'scene_mode_commute'},
+    {'id': 6,  'name': '📖 专注模式', 'desc': '适合学习、阅读与深度专注', 'sub': 'scene_mode_focus'},
+    {'id': 16, 'name': '📻 怀旧老歌', 'desc': '经典华语与时代记忆金曲', 'sub': 'scene_mode_nostalgic'},
+    {'id': 10, 'name': '🇭🇰 粤语',     'desc': '经典与流行粤语金曲电台', 'sub': 'scene_mode_cantonese'},
+    {'id': 12, 'name': '🏮 国风',     'desc': '古韵国风与东方美学旋律', 'sub': 'scene_mode_chinese_style'},
+    {'id': 15, 'name': '🌍 欧美',     'desc': '欧美流行与热单精选', 'sub': 'scene_mode_english'},
+    {'id': 25, 'name': '🎹 轻音乐',   'desc': '纯净无词的轻音乐与钢琴曲', 'sub': 'scene_mode_non_vocal'},
+    {'id': 21, 'name': '☀️ 治愈',     'desc': '温暖人心的治愈系旋律', 'sub': 'scene_mode_heal'},
+    {'id': 5,  'name': '🎉 快乐时光', 'desc': '明快欢愉的好心情单曲', 'sub': 'scene_mode_happy'},
+    {'id': 24, 'name': '🎤 说唱',     'desc': '华语与欧美潮流说唱节拍', 'sub': 'scene_mode_rap'},
+    {'id': 29, 'name': '🎸 民谣',     'desc': '温柔走心的吉他与民谣故事', 'sub': 'scene_mode_folk'},
+    {'id': 11, 'name': '⚡ 电音',     'desc': '电子节拍与律动精选', 'sub': 'scene_mode_electronic'},
+    {'id': 31, 'name': '🎙️ KTV必点',  'desc': '经典传唱 KTV 必点金曲', 'sub': 'scene_mode_ktv'},
+    {'id': 14, 'name': '🌊 沉浸0.8x', 'desc': '慢速沉浸氛围感 0.8x 版本', 'sub': 'scene_mode_slow_motion'},
+    {'id': 18, 'name': '🍷 小酒馆',   'desc': '微醺爵士与深夜小酒馆氛围', 'sub': 'scene_mode_drunk'},
+    {'id': 22, 'name': '🇰🇷 K-pop',    'desc': '韩流人气偶像与热门新曲', 'sub': 'scene_mode_kpop'},
+    {'id': 30, 'name': '🇯🇵 日语',     'desc': 'J-Pop 与动漫人气金曲', 'sub': 'scene_mode_jpop'},
+    {'id': 33, 'name': '🚗 驾车',     'desc': '公路兜风与夜间驾驶歌单', 'sub': 'scene_mode_car_mode'},
 ]
+
+# 兼容旧版数字榜单 ID（如语音点播“热歌榜/新歌榜”时无缝映射到对应汽水模式）
+_LEGACY_TOP_ID_MAP = {
+    26: 9,   # 热歌榜 -> 抖音漫游
+    62: 7,   # 飙升榜 -> DJ模式
+    27: 5,   # 新歌榜 -> 快乐时光
+    59: 10,  # 香港地区榜 -> 粤语
+    61: 16,  # 台湾地区榜 -> 怀旧老歌
+    17: 30,  # 日本榜 -> 日语
+}
 
 _TOPLIST_BY_ID = {x['id']: x for x in TOPLISTS}
 
@@ -327,15 +351,11 @@ def _pc_headers(cfg: dict = None) -> dict:
 
 
 def _app_headers(cfg: dict = None) -> dict:
-    c = cfg if isinstance(cfg, dict) else _get_cfg()
-    h = {
+    """beta-luna.douyin.com 的公开/发现/场景模式接口不可携带 PC sessionid，否则触发 1000006 风控。"""
+    return {
         'User-Agent': UA_APP,
         'Content-Type': 'application/json; charset=utf-8',
     }
-    ck = _get_cookie_header(c)
-    if ck:
-        h['Cookie'] = ck
-    return h
 
 
 def _web_headers(cfg: dict = None, cookie: str = '') -> dict:
@@ -1007,6 +1027,19 @@ def qishui_search(query: str, limit: int = 25, page: int = 1) -> list:
                 if ft:
                     return [ft]
 
+    # 若关键词直接命中汽水官方场景模式名（如“深夜emo”“助眠”“粤语”“抖音漫游”），直接拉该模式推荐流
+    ql_clean = re.sub(r'(?:模式|电台|音乐|歌曲|歌)$', '', q.lower()).strip()
+    if page == 1 and ql_clean:
+        for m in TOPLISTS:
+            m_clean = re.sub(r'^[^\w\u4e00-\u9fff]+', '', m['name']).strip().lower()
+            m_short = re.sub(r'(?:模式|必听|必点|时光)$', '', m_clean).strip()
+            if ql_clean in (m_clean, m_short) or (len(ql_clean) >= 2 and ql_clean in m_clean):
+                mode_tracks = qishui_toplist(m['id'], limit=limit, refresh=False)
+                if mode_tracks:
+                    if _search_hm_cb:
+                        _search_hm_cb(q, limit, page, False)
+                    return mode_tracks[:limit]
+
     cursor = max(0, (max(1, int(page)) - 1) * max(1, int(limit)))
 
     # 1. 优先走独立 qishui-api
@@ -1073,6 +1106,39 @@ def qishui_search(query: str, limit: int = 25, page: int = 1) -> list:
                     return tracks[:limit]
         except Exception as e:
             log.debug('qishui direct search %s err: %s', ep, e)
+
+    # 3. 当官方搜索因缺少 X-Helios/X-Medusa 签名返回空时：在用户云端歌单 + 本地收藏 + 发现推荐曲库中模糊检索兜底
+    if page == 1:
+        matched = []
+        seen_m = set()
+        ql = q.lower()
+        tokens = [t for t in re.split(r'\s+', ql) if t]
+
+        def _match_and_add(items):
+            for t in (items or []):
+                if not isinstance(t, dict) or not t.get('mid'):
+                    continue
+                hay = f"{t.get('title', '')} {t.get('artist', '')} {t.get('album', '')}".lower()
+                if all(tok in hay for tok in tokens):
+                    if t['mid'] not in seen_m:
+                        seen_m.add(t['mid'])
+                        matched.append(t)
+
+        _match_and_add(_load_local_favs())
+        try:
+            pls = qishui_user_playlists(force=False)
+            for pl in pls[:6]:
+                pid = str(pl.get('id') or '')
+                if pid and pid != 'local_fav':
+                    _match_and_add(qishui_playlist_tracks(pid, limit=60))
+                if len(matched) >= limit:
+                    break
+        except Exception as e:
+            log.debug('qishui fallback library search err: %s', e)
+        if matched:
+            if _search_hm_cb:
+                _search_hm_cb(q, limit, page, False)
+            return matched[:limit]
 
     if _search_hm_cb:
         _search_hm_cb(q, limit, page, False)
@@ -1165,30 +1231,70 @@ def _fetch_discover_playlists(count: int = 16) -> list:
     return pls
 
 
-def qishui_toplist(top_id: int = 26, limit: int = 40) -> list:
-    now = time.monotonic()
-    with _CACHE_LOCK:
-        hit = _TOPLIST_CACHE.get(top_id)
-        if hit and now - hit[0] < 300:
-            return list(hit[1][:limit])
-
-    meta = _TOPLIST_BY_ID.get(top_id) or TOPLISTS[0]
-    slot = int(meta.get('slot', 0))
+def qishui_radio_mode_tracks(mode_id: int, count: int = 25) -> list:
+    """调用汽水官方 /luna/feed/radio/tracks 拉取指定场景模式的实时推荐曲目流。"""
+    dq = _default_quality_label()
     tracks = []
+    seen = set()
 
-    # 1. 从汽水发现页推荐歌单中按槽位取对应歌单曲目
-    discover_pls = _fetch_discover_playlists(count=16)
-    if discover_pls:
-        chosen = discover_pls[slot % len(discover_pls)]
-        tracks = qishui_playlist_tracks(chosen['id'], limit=limit)
+    def _collect(items):
+        for item in (items or []):
+            ft = format_qishui_track(item, default_q=dq)
+            if ft and ft['mid'] not in seen:
+                seen.add(ft['mid'])
+                tracks.append(ft)
 
-    # 2. 若未取到，按关键词搜索兜底
-    if not tracks and meta.get('kw'):
-        tracks = qishui_search(meta['kw'], limit=limit, page=1)
+    # 1. 优先走独立 qishui-api
+    api_data = _api_call(
+        '/radio/tracks',
+        method='GET',
+        params={'radio_id': str(mode_id), 'count': min(max(10, int(count)), 40)},
+        timeout=8.0,
+    )
+    if isinstance(api_data, dict):
+        _collect(api_data.get('items'))
+        if tracks:
+            return tracks[:count]
+
+    # 2. 兜底直连 /luna/feed/radio/tracks（匿名 App 头，免签名）
+    try:
+        st, _, raw = _http_request(
+            f'{LUNA_API_HOST}/luna/feed/radio/tracks',
+            method='POST',
+            json_body={'radio_id': str(mode_id), 'count': min(max(10, int(count)), 40), 'cursor': ''},
+            headers=_app_headers(),
+            timeout=8.0,
+        )
+        if st == 200 and raw:
+            body = json.loads(raw.decode('utf-8', errors='replace'))
+            _collect(body.get('items'))
+    except Exception as e:
+        log.debug('qishui direct radio/tracks(%s) err: %s', mode_id, e)
+    return tracks[:count]
+
+
+def qishui_toplist(top_id: int = 9, limit: int = 30, refresh: bool = False) -> list:
+    real_id = _LEGACY_TOP_ID_MAP.get(int(top_id), int(top_id))
+    now = time.monotonic()
+    if not refresh:
+        with _CACHE_LOCK:
+            hit = _TOPLIST_CACHE.get(real_id)
+            if hit and now - hit[0] < 300:
+                return list(hit[1][:limit])
+
+    # 1. 优先通过汽水官方场景模式电台接口拉取该模式实时推荐流
+    tracks = qishui_radio_mode_tracks(real_id, count=limit)
+
+    # 2. 若未取到，回退到发现页推荐歌单
+    if not tracks:
+        discover_pls = _fetch_discover_playlists(count=16)
+        if discover_pls:
+            chosen = discover_pls[real_id % len(discover_pls)]
+            tracks = qishui_playlist_tracks(chosen['id'], limit=limit)
 
     if tracks:
         with _CACHE_LOCK:
-            _TOPLIST_CACHE[top_id] = (now, list(tracks))
+            _TOPLIST_CACHE[real_id] = (now, list(tracks))
     return tracks[:limit]
 
 

@@ -1406,7 +1406,7 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
   <button class="home-btn" onclick="closeMusicOverlay()"><svg class="i"><use href="#i-home"/></svg>主页</button>
   <button class="tab-btn active" id="tabBtnMine" onclick="switchTab('mine')"><svg class="i"><use href="#i-heart"/></svg>我的</button>
   <button class="tab-btn" id="tabBtnQueue" onclick="switchTab('queue')"><svg class="i"><use href="#i-queue"/></svg>播放列表<span class="tab-badge" id="qCount">0</span></button>
-  <button class="tab-btn" id="tabBtnToplist" onclick="switchTab('toplist')"><svg class="i"><use href="#i-chart"/></svg>排行榜</button>
+  <button class="tab-btn" id="tabBtnToplist" onclick="switchTab('toplist')"><svg class="i"><use href="#i-chart"/></svg>模式</button>
   <button class="tab-btn" id="tabBtnRadio" onclick="switchTab('radio')"><svg class="i"><use href="#i-radio"/></svg>电台</button>
   <button class="tab-btn" id="tabBtnSearch" onclick="switchTab('search')"><svg class="i"><use href="#i-search"/></svg>搜索</button>
   <div class="rail-spacer"></div>
@@ -1492,26 +1492,41 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
     <div class="song-list" id="queueList"></div>
   </section>
 
-  <!-- Tab 3: Toplists -->
+  <!-- Tab 3: Qishui Scene Modes -->
   <section class="tab-view" id="viewToplist">
     <div class="chip-scroll" id="toplistChips">
-      <button class="chip active" data-topid="26" onclick="loadToplist(26, this)">热歌榜</button>
-      <button class="chip" data-topid="62" onclick="loadToplist(62, this)">飙升榜</button>
-      <button class="chip" data-topid="27" onclick="loadToplist(27, this)">新歌榜</button>
-      <button class="chip" data-topid="4" onclick="loadToplist(4, this)">流行指数榜</button>
-      <button class="chip" data-topid="5" onclick="loadToplist(5, this)">内地榜</button>
-      <button class="chip" data-topid="59" onclick="loadToplist(59, this)">香港地区榜</button>
-      <button class="chip" data-topid="61" onclick="loadToplist(61, this)">台湾地区榜</button>
-      <button class="chip" data-topid="3" onclick="loadToplist(3, this)">欧美榜</button>
-      <button class="chip" data-topid="16" onclick="loadToplist(16, this)">韩国榜</button>
-      <button class="chip" data-topid="17" onclick="loadToplist(17, this)">日本榜</button>
+      <button class="chip active" data-topid="9" onclick="loadToplist(9, this)">抖音漫游</button>
+      <button class="chip" data-topid="4" onclick="loadToplist(4, this)">深夜 EMO</button>
+      <button class="chip" data-topid="8" onclick="loadToplist(8, this)">助眠模式</button>
+      <button class="chip" data-topid="7" onclick="loadToplist(7, this)">DJ模式</button>
+      <button class="chip" data-topid="3" onclick="loadToplist(3, this)">Chill 放松</button>
+      <button class="chip" data-topid="2" onclick="loadToplist(2, this)">动感健身</button>
+      <button class="chip" data-topid="1" onclick="loadToplist(1, this)">通勤必听</button>
+      <button class="chip" data-topid="6" onclick="loadToplist(6, this)">专注模式</button>
+      <button class="chip" data-topid="16" onclick="loadToplist(16, this)">怀旧老歌</button>
+      <button class="chip" data-topid="10" onclick="loadToplist(10, this)">粤语</button>
+      <button class="chip" data-topid="12" onclick="loadToplist(12, this)">国风</button>
+      <button class="chip" data-topid="15" onclick="loadToplist(15, this)">欧美</button>
+      <button class="chip" data-topid="25" onclick="loadToplist(25, this)">轻音乐</button>
+      <button class="chip" data-topid="21" onclick="loadToplist(21, this)">治愈</button>
+      <button class="chip" data-topid="5" onclick="loadToplist(5, this)">快乐时光</button>
+      <button class="chip" data-topid="24" onclick="loadToplist(24, this)">说唱</button>
+      <button class="chip" data-topid="29" onclick="loadToplist(29, this)">民谣</button>
+      <button class="chip" data-topid="11" onclick="loadToplist(11, this)">电音</button>
+      <button class="chip" data-topid="31" onclick="loadToplist(31, this)">KTV必点</button>
+      <button class="chip" data-topid="14" onclick="loadToplist(14, this)">沉浸0.8x</button>
+      <button class="chip" data-topid="18" onclick="loadToplist(18, this)">小酒馆</button>
+      <button class="chip" data-topid="22" onclick="loadToplist(22, this)">K-pop</button>
+      <button class="chip" data-topid="30" onclick="loadToplist(30, this)">日语</button>
+      <button class="chip" data-topid="33" onclick="loadToplist(33, this)">驾车</button>
     </div>
     <div class="hero">
       <div>
-        <div class="hero-t" id="toplistTitle">热歌榜</div>
-        <div class="hero-s" id="toplistDesc">汽水音乐实时推荐榜单</div>
+        <div class="hero-t" id="toplistTitle">抖音漫游</div>
+        <div class="hero-s" id="toplistDesc">汽水音乐官方场景模式实时推荐流</div>
       </div>
       <div class="sec-actions">
+        <button class="btn-ghost" onclick="loadToplist(selectedTopId, null, true)"><svg class="i"><use href="#i-refresh"/></svg>换一批</button>
         <button class="btn-ghost" onclick="shufflePlayList(toplistTracks)"><svg class="i"><use href="#i-shuffle"/></svg>随机</button>
         <button class="btn-green" onclick="playCurrentList(toplistTracks, 0)"><svg class="i"><use href="#i-play"/></svg>播放全部</button>
       </div>
@@ -1524,7 +1539,7 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
     <div class="search-bar">
       <div class="search-field" id="searchFieldWrap">
         <svg class="i"><use href="#i-search"/></svg>
-        <input id="searchInput" class="search-input" maxlength="60" data-kb="off" placeholder="输入中文歌名、歌手" onfocus="openTouchKbd()" onclick="openTouchKbd()" oninput="onSearchInputManual(event)" oncompositionend="onSearchInputManual(event)" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229) doSearch()">
+        <input id="searchInput" class="search-input" maxlength="60" data-kb="off" placeholder="搜场景模式/歌单曲目，或粘贴汽水分享链接" onfocus="openTouchKbd()" onclick="openTouchKbd()" oninput="onSearchInputManual(event)" oncompositionend="onSearchInputManual(event)" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229) doSearch()">
         <button type="button" class="search-clear" id="searchClearBtn" onclick="kbdClear()" aria-label="清空输入">×</button>
       </div>
       <button class="btn-ghost" id="btnToggleKbd" onclick="toggleTouchKbd()"><svg class="i"><use href="#i-kbd"/></svg>键盘</button>
@@ -3540,8 +3555,8 @@ function selectUsbPlaylist(btnEl) {
   renderSongRows(myPlaylistSongs, 'myPlaylistSongsBox', 'myPlaylistSongs', false);
 }
 
-let selectedTopId = 26, topReqSeq = 0, topLoading = false;
-async function loadToplist(topId, btnEl) {
+let selectedTopId = 9, topReqSeq = 0, topLoading = false;
+async function loadToplist(topId, btnEl, forceRefresh = false) {
   selectedTopId = topId;
   const reqSeq = ++topReqSeq;
   topLoading = true;
@@ -3550,34 +3565,34 @@ async function loadToplist(topId, btnEl) {
     btnEl.classList.add('active');
     document.getElementById('toplistTitle').textContent = btnEl.textContent.trim();
   }
-  const cached = topTracksCache.get(topId);
+  const cached = !forceRefresh ? topTracksCache.get(topId) : null;
   if (cached) {
     toplistTracks = cached.tracks;
     const meta = toplistMeta[topId];
     document.getElementById('toplistDesc').textContent =
-      `${meta && meta.desc ? meta.desc : '汽水音乐实时推荐榜单'} · ${toplistTracks.length} 首`;
+      `${meta && meta.desc ? meta.desc : '汽水音乐官方场景模式实时推荐流'} · ${toplistTracks.length} 首`;
     renderSongRows(toplistTracks, 'toplistSongs', 'toplistTracks', false);
     if (monoNow() - cached.at <= 180000) { topLoading = false; return; }
   } else {
     toplistTracks = [];
-    document.getElementById('toplistSongs').innerHTML = '<div class="list-empty">正在加载榜单…</div>';
+    document.getElementById('toplistSongs').innerHTML = '<div class="list-empty">正在加载汽水模式推荐流…</div>';
   }
   try {
-    const res = await api(`/api/music/toplist?id=${topId}`);
+    const res = await api(`/api/music/toplist?id=${topId}${forceRefresh ? '&refresh=1' : ''}`);
     const tracks = res.tracks || [];
     const nextSig = tracksSig(tracks);
     (res.toplists || []).forEach(t => { toplistMeta[t.id] = t; });
     topTracksCache.set(topId, { tracks, sig: nextSig, at: monoNow() });
-    while (topTracksCache.size > 12) topTracksCache.delete(topTracksCache.keys().next().value);
+    while (topTracksCache.size > 16) topTracksCache.delete(topTracksCache.keys().next().value);
     if (selectedTopId !== topId || reqSeq !== topReqSeq) return;
     toplistTracks = tracks;
     const meta = toplistMeta[topId];
     document.getElementById('toplistDesc').textContent =
-      `${meta && meta.desc ? meta.desc : '汽水音乐实时推荐榜单'} · ${toplistTracks.length} 首`;
+      `${meta && meta.desc ? meta.desc : '汽水音乐官方场景模式实时推荐流'} · ${toplistTracks.length} 首`;
     if (!cached || nextSig !== cached.sig) renderSongRows(toplistTracks, 'toplistSongs', 'toplistTracks', false);
   } catch (e) {
     if (!cached && selectedTopId === topId && reqSeq === topReqSeq) {
-      document.getElementById('toplistSongs').innerHTML = '<div class="list-empty">榜单加载失败，请稍后再试</div>';
+      document.getElementById('toplistSongs').innerHTML = '<div class="list-empty">模式推荐流加载失败，请稍后再试</div>';
     }
   } finally {
     if (reqSeq === topReqSeq) topLoading = false;
@@ -3642,9 +3657,13 @@ async function loadMoreSearch() {
         syncEqState();
       }
     } else {
-      const top = box.scrollTop;
-      renderSongRows(searchTracks, 'searchSongs', 'searchTracks', false);
-      box.scrollTop = top;
+      if (!searchTracks.length) {
+        box.innerHTML = '<div class="list-empty">未在当前歌单与场景曲库找到该曲目<br><span style="font-size:13px;opacity:.75;">汽水官方全网搜歌校验签名（X-Helios/X-Medusa），可尝试搜模式名（如「深夜 EMO」「粤语」「怀旧」）、直接粘贴汽水分享链接，或在「账号」页接入独立 qishui-api 服务</span></div>';
+      } else {
+        const top = box.scrollTop;
+        renderSongRows(searchTracks, 'searchSongs', 'searchTracks', false);
+        box.scrollTop = top;
+      }
     }
   } catch (e) {
     if (reqSeq === searchReqSeq) {

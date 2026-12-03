@@ -1135,8 +1135,8 @@ def qq_smartbox(query: str) -> dict:
     return _qishui.qishui_smartbox(query)
 
 
-def qq_toplist(top_id: int = 26, limit: int = 40) -> list:
-    return _qishui.qishui_toplist(top_id, limit=limit)
+def qq_toplist(top_id: int = 9, limit: int = 30, refresh: bool = False) -> list:
+    return _qishui.qishui_toplist(top_id, limit=limit, refresh=refresh)
 
 
 def qq_lyric(mid: str) -> list:
@@ -4990,20 +4990,27 @@ class QQMusicEngine:
                     return self.play_tracks(tracks, 0)
 
         toplist_map = {
-            '热歌': 26, '热歌榜': 26,
-            '飙升': 62, '飙升榜': 62,
-            '新歌': 27, '新歌榜': 27,
-            '流行指数': 4, '流行指数榜': 4, '流行榜': 4,
-            '内地': 5, '内地榜': 5,
-            '香港地区': 59, '香港地区榜': 59, '香港榜': 59, '港歌榜': 59,
-            '台湾地区': 61, '台湾地区榜': 61, '台湾榜': 61,
-            '欧美': 3, '欧美榜': 3,
-            '韩国': 16, '韩国榜': 16,
-            '日本': 17, '日本榜': 17,
+            '热歌': 9, '热歌榜': 9, '抖音漫游': 9, '抖音': 9, '漫游': 9,
+            '深夜emo': 4, '深夜 emo': 4, 'emo': 4, '深夜': 4,
+            '助眠': 8, '助眠模式': 8,
+            'dj': 7, 'dj模式': 7, '飙升': 7, '飙升榜': 7,
+            'chill': 3, 'chill放松': 3, '放松': 3, '放松模式': 3,
+            '健身': 2, '动感健身': 2, '运动': 2,
+            '通勤': 1, '通勤必听': 1,
+            '专注': 6, '专注模式': 6,
+            '怀旧': 16, '怀旧老歌': 16, '老歌': 16,
+            '粤语': 10, '香港地区': 10, '香港榜': 10,
+            '国风': 12, '古风': 12,
+            '欧美': 15, '欧美榜': 15,
+            '轻音乐': 25, '纯音乐': 25,
+            '治愈': 21, '快乐时光': 5, '新歌': 5, '新歌榜': 5,
+            '说唱': 24, '民谣': 29, '电音': 11, 'ktv': 31, 'ktv必点': 31,
+            '沉浸': 14, '0.8x': 14, '小酒馆': 18, 'kpop': 22, 'k-pop': 22, '韩国': 22,
+            '日语': 30, '日本': 30, '驾车': 33, '开车': 33,
         }
-        top_id = toplist_map.get(q)
+        top_id = toplist_map.get(q.lower())
         if top_id is None and (not q or q.lower() in ('歌', '音乐', '歌曲', '随便', '随机', '好听的歌', 'random')):
-            top_id = 26
+            top_id = 9
         if top_id is not None:
             tracks = qq_toplist(top_id, limit=35)
             if tracks:
@@ -6659,8 +6666,9 @@ def make_app(ctrl_pool=None) -> web.Application:
 
     async def toplist(req):
         rq = req.query.get('id', '')
-        top_id = int(rq) if (rq.isascii() and rq.isdigit() and len(rq) <= 9) else 26
-        tracks = await asyncio.get_running_loop().run_in_executor(None, qq_toplist, top_id, 40)
+        top_id = int(rq) if (rq.isascii() and rq.isdigit() and len(rq) <= 9) else 9
+        refresh = req.query.get('refresh') == '1'
+        tracks = await asyncio.get_running_loop().run_in_executor(None, lambda: qq_toplist(top_id, 30, refresh=refresh))
         return web.json_response({'ok': True, 'toplists': TOPLISTS, 'tracks': tracks})
 
     def _cached_local_500():
