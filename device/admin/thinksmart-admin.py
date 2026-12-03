@@ -5812,7 +5812,7 @@ class Admin:
         if act == 'qq_bind':
             raw_bind = str(d.get('input') or '').strip()
             if not raw_bind or len(raw_bind) > 4096:
-                raise ApiError('请输入有效的 QQ 号或包含 qm_keyst 的 y.qq.com Cookie')
+                raise ApiError('请输入有效的 qishui-api 地址、汽水 sessionid/Cookie 或歌单分享链接')
             try:
                 async with self.sess.post(
                     QQ_API + '/api/music/bind',
@@ -5828,20 +5828,21 @@ class Admin:
                 raise ApiError(fmt_net_err(e, '大屏汽水音乐服务'), 502)
             prof = rj.get('profile') if isinstance(rj.get('profile'), dict) else {}
             nick_s = str(prof.get('nickname') or '汽水音乐用户')[:32]
+            note_s = str(rj.get('msg') or '').strip() or f'已绑定大屏汽水音乐账号：{nick_s}'
             log.info('settings/extra qq_bind ok (vip=%s)', bool(prof.get('isVip')))
-            return jok(note=f'已绑定大屏音乐账号：{nick_s}', **(await self._full_settings()))
+            return jok(note=note_s, **(await self._full_settings()))
 
         if act in ('qq_qr_create', 'qq_qr_check', 'qq_logout'):
             try:
                 if act == 'qq_qr_create':
-                    q_mode = 'wx' if d.get('mode') == 'wx' else 'qq'
+                    q_mode = 'douyin'
                     async with self.sess.post(QQ_API + '/api/music/qr/create', json={'mode': q_mode}, timeout=aiohttp.ClientTimeout(total=10, sock_connect=2)) as r:
                         rj = json.loads((await read_resp_bounded(r, 262144)).decode('utf-8'))
                         if r.status != 200 or not rj.get('ok'):
                             raise ApiError(str(rj.get('error') or '生成登录二维码失败'), 502)
                         return jok(mode=rj.get('mode') or q_mode, qrsig=rj.get('qrsig') or '', qr_img=rj.get('qr_img') or '')
                 if act == 'qq_qr_check':
-                    q_mode = 'wx' if d.get('mode') == 'wx' else 'qq'
+                    q_mode = 'douyin'
                     q_sig = str(d.get('qrsig') or '').strip()[:512]
                     if not q_sig:
                         raise ApiError('缺少二维码凭证 qrsig')

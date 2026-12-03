@@ -1679,7 +1679,7 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
             <div class="cfg-grid" id="qqQualityBox" style="margin-top:12px">
               <label class="field">默认在线串流音质档位（会员推荐无损 FLAC）
                 <select class="sel" id="qqQualitySel">
-                  <option value="lossless">FLAC 无损音质（绿钻会员推荐）</option>
+                  <option value="lossless">SQ 极高音质（汽水 VIP 推荐）</option>
                   <option value="hq">HQ 高品质（320kbps MP3）</option>
                   <option value="standard">标准省流（128kbps）</option>
                 </select>
@@ -1710,8 +1710,7 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
             </div>
             <div class="act-bar">
               <button class="btn solid sm" type="button" id="btnSaveQqQuality"><svg class="i s"><use href="#i-check"/></svg>保存音质、音效与叫醒</button>
-              <button class="btn sm tint" type="button" id="btnQqQrLogin">QQ 扫码登录/续期</button>
-              <button class="btn sm" type="button" id="btnWxQrLogin">微信扫码登录</button>
+              <button class="btn sm tint" type="button" id="btnQqQrLogin">抖音扫码登录汽水音乐</button>
               <button class="btn sm" type="button" id="btnOpenSongsTab" onclick="go('songs')">去「本地歌曲」传歌</button>
               <button class="btn sm bad" type="button" id="btnQqLogout" hidden>退出账号</button>
               <span class="sv-d">有改动还没保存</span>
@@ -1720,8 +1719,8 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
               <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
                 <img id="qqQrImg" alt="登录二维码" style="width:148px;height:148px;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--line)">
                 <div style="flex:1;min-width:180px">
-                  <div style="font-weight:700" id="qqQrStatus">请用手机扫码登录</div>
-                  <div class="muted small" style="margin-top:4px">扫码并在手机确认后，大屏会自动同步绿钻会员歌单与无损曲库权限。</div>
+                  <div style="font-weight:700" id="qqQrStatus">请用抖音 App 扫码登录汽水音乐</div>
+                  <div class="muted small" style="margin-top:4px">请使用已登录的抖音 App 扫码并确认，大屏会自动同步您的汽水音乐歌单与 VIP 权益。</div>
                   <div class="act-bar" style="margin-top:10px">
                     <button class="btn sm" type="button" id="btnCloseQqQr">关闭二维码</button>
                   </div>
@@ -1758,10 +1757,10 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
               </div>
             </div>
             <div class="sub-sec">
-              <div class="field">免扫码备用通道（粘贴 QQ 号或包含 qm_keyst 的 y.qq.com Cookie 直接绑定）
+              <div class="field">免扫码绑定 / 接入独立汽水 API（支持粘贴 <code>sessionid=...</code> Cookie、独立 <code>qishui-api</code> 地址 <code>http://IP:3300</code> 或汽水歌单分享链接）
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                   <div class="sec-wrap" style="flex:1;min-width:200px">
-                    <input class="inp" type="password" id="qqBindInp" autocomplete="off" placeholder="输入 5~20 位 QQ 号或完整 Cookie" spellcheck="false">
+                    <input class="inp" type="password" id="qqBindInp" autocomplete="off" placeholder="输入 http://IP:3300、sessionid=... 或汽水歌单链接" spellcheck="false">
                     <button class="sec-eye" type="button" data-eye="qqBindInp" aria-label="显示或隐藏输入"><svg class="i s"><use href="#i-eye"/></svg></button>
                   </div>
                   <button class="btn sm" type="button" id="btnQqBind">直接绑定</button>
@@ -1775,7 +1774,7 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
               <h2>整机配置备份导出与恢复</h2>
               <span class="pill ok" id="backupFmtPill"><i></i>安全校验</span>
             </div>
-            <p class="muted small" style="margin:6px 0 0">「导出脱敏配置包」不含 API Key、密码和 QQ 登录态，适合分享或留档；「导出完整迁移备份」含密钥与对话数据库，适合整机换机迁移；恢复前自动留存旧配置。</p>
+            <p class="muted small" style="margin:6px 0 0">「导出脱敏配置包」不含 API Key、密码和汽水音乐登录态，适合分享或留档；「导出完整迁移备份」含密钥与对话数据库，适合整机换机迁移；恢复前自动留存旧配置。</p>
             <div class="note" id="backupInfoNote" style="margin-top:10px">正在统计可备份配置与数据…</div>
             <div class="act-bar">
               <button class="btn solid sm" type="button" id="btnExportSanitized">导出脱敏配置包</button>
@@ -4497,7 +4496,7 @@ function renderSettings(j, keep) {
     qp.className = 'pill warn'; qp.innerHTML = '<i></i>服务未响应';
     qn.textContent = '大屏汽水音乐服务暂时未响应，稍后点右上角刷新重试。';
   } else if (qq.logged_in) {
-    qp.className = 'pill ok'; qp.innerHTML = `<i></i>已登录${qq.vip ? ' · 绿钻 VIP' : ''}`;
+    qp.className = 'pill ok'; qp.innerHTML = `<i></i>已登录${qq.vip ? ' · 汽水 VIP' : ''}`;
     qn.textContent = `当前登录账号：${qq.nickname || '汽水音乐用户'}${qq.quality ? ' · 当前音质：' + qq.quality : ''}。下方可直接切换串流音质、电台人声增强与晨间叫醒，也可点「扫码登录/续期」直接远程换号。`;
   } else {
     qp.className = 'pill'; qp.innerHTML = '<i></i>未登录账号';
@@ -4803,7 +4802,7 @@ $('btnStopFocus').addEventListener('click', async e => {
 
 $('btnQqBind').addEventListener('click', async e => {
   const raw = $('qqBindInp').value.trim();
-  if (!raw) { toast('请先输入 QQ 号或粘贴包含 qm_keyst 的 Cookie'); $('qqBindInp').focus(); return; }
+  if (!raw) { toast('请先输入 qishui-api 地址、sessionid/Cookie 或汽水歌单链接'); $('qqBindInp').focus(); return; }
   const b = e.currentTarget; b.disabled = true;
   try {
     const j = await api('api/settings/extra', { method: 'POST', json: { action: 'qq_bind', input: raw }, timeout: 10000 });
@@ -4948,7 +4947,7 @@ $('btnSaveQqQuality').addEventListener('click', e => runBtnSave(e.currentTarget,
 async function startQqQrLogin(mode) {
   stopQqQrPoll();
   const box = $('qqQrBox'), stEl = $('qqQrStatus'), img = $('qqQrImg');
-  stEl.textContent = mode === 'wx' ? '正在生成微信登录二维码…' : '正在生成 QQ 登录二维码…';
+  stEl.textContent = '正在生成抖音扫码登录二维码…';
   box.hidden = false;
   try {
     const j = await api('api/settings/extra', { method: 'POST', json: { action: 'qq_qr_create', mode }, timeout: 12000 });
@@ -4998,8 +4997,7 @@ async function startQqQrLogin(mode) {
     toast(err.message);
   }
 }
-$('btnQqQrLogin').addEventListener('click', () => startQqQrLogin('qq'));
-$('btnWxQrLogin').addEventListener('click', () => startQqQrLogin('wx'));
+$('btnQqQrLogin').addEventListener('click', () => startQqQrLogin('douyin'));
 $('btnCloseQqQr').addEventListener('click', () => { stopQqQrPoll(); $('qqQrBox').hidden = true; });
 $('btnQqLogout').addEventListener('click', e => armTap(e.currentTarget, '再点一次，退出大屏账号', async () => {
   stopQqQrPoll();
