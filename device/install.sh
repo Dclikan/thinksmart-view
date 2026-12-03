@@ -358,6 +358,7 @@ for svc in home qqmusic monitor study tutor admin; do
   install -m 0755 "$SCRIPT_DIR/$svc/thinksmart-$svc.py" "/usr/local/bin/thinksmart-$svc.py"
   cp -a "$SCRIPT_DIR/$svc/web/." "/usr/local/share/thinksmart-$svc/"
 done
+[ -f "$SCRIPT_DIR/qqmusic/qishui_provider.py" ] && install -m 0644 "$SCRIPT_DIR/qqmusic/qishui_provider.py" /usr/local/bin/qishui_provider.py
 [ ! -f /usr/local/share/thinksmart-monitor/servers.json ] && printf '[]\n' > /usr/local/share/thinksmart-monitor/servers.json && chmod 0644 /usr/local/share/thinksmart-monitor/servers.json
 rm -f /usr/local/share/thinksmart-monitor/*.example.json /usr/local/share/thinksmart-monitor/display.html
 install -m 0755 "$SCRIPT_DIR/intercom/thinksmart-intercom.py" /usr/local/bin/thinksmart-intercom.py

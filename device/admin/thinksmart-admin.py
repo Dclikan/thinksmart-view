@@ -5821,13 +5821,13 @@ class Admin:
                 ) as r:
                     rj = json.loads((await read_resp_bounded(r, 16384)).decode('utf-8'))
                     if r.status != 200 or not rj.get('ok'):
-                        raise ApiError(str(rj.get('error') or '绑定 QQ 音乐账号失败'), 400)
+                        raise ApiError(str(rj.get('error') or '绑定汽水音乐账号失败'), 400)
             except ApiError:
                 raise
             except Exception as e:
-                raise ApiError(fmt_net_err(e, '大屏 QQ 音乐服务'), 502)
+                raise ApiError(fmt_net_err(e, '大屏汽水音乐服务'), 502)
             prof = rj.get('profile') if isinstance(rj.get('profile'), dict) else {}
-            nick_s = str(prof.get('nickname') or 'QQ 音乐用户')[:32]
+            nick_s = str(prof.get('nickname') or '汽水音乐用户')[:32]
             log.info('settings/extra qq_bind ok (vip=%s)', bool(prof.get('isVip')))
             return jok(note=f'已绑定大屏音乐账号：{nick_s}', **(await self._full_settings()))
 
@@ -5854,11 +5854,11 @@ class Admin:
                     rj = json.loads((await read_resp_bounded(r, 16384)).decode('utf-8'))
                     if r.status != 200 or not rj.get('ok'):
                         raise ApiError(str(rj.get('error') or '退出登录失败'), 502)
-                return jok(note='已退出大屏 QQ 音乐账号', **(await self._full_settings()))
+                return jok(note='已退出大屏汽水音乐账号', **(await self._full_settings()))
             except ApiError:
                 raise
             except Exception as e:
-                raise ApiError(fmt_net_err(e, '大屏 QQ 音乐服务'), 502)
+                raise ApiError(fmt_net_err(e, '大屏汽水音乐服务'), 502)
 
         if act == 'qq_sleep':
             s_act = str(d.get('sleep_action') or 'start').strip()
@@ -5942,7 +5942,7 @@ class Admin:
                     timeout=aiohttp.ClientTimeout(total=4, sock_connect=2),
                 ) as r:
                     if r.status != 200:
-                        raise ApiError(f'QQ 音乐服务返回 HTTP {r.status}', 502)
+                        raise ApiError(f'汽水音乐服务返回 HTTP {r.status}', 502)
                 if r_mode:
                     async with self.sess.post(
                         QQ_API + '/api/music/radio/audio_mode',
@@ -5985,7 +5985,7 @@ class Admin:
             except ApiError:
                 raise
             except Exception as e:
-                raise ApiError(fmt_net_err(e, '大屏 QQ 音乐服务'), 502)
+                raise ApiError(fmt_net_err(e, '大屏汽水音乐服务'), 502)
             log.info('settings/extra qq_quality: quality=%s cache_mb=%d radio=%s', q_lvl, q_mb, r_mode or '-')
             return jok(note='音乐音质、电台音效与晨间叫醒设置已保存生效', **(await self._full_settings()))
 

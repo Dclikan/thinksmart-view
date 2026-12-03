@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="referrer" content="no-referrer">
-<title>QQ音乐 · ThinkSmart</title>
+<title>汽水音乐 · ThinkSmart</title>
 <script>try{if(localStorage.getItem('ts.theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
 <style>
   :root {
@@ -1474,7 +1474,7 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
 
     <div id="mineEmptyBox" class="mine-empty-card">
       <div class="me-ico"><svg class="i"><use href="#i-qr"/></svg></div>
-      <h3>暂未登录 QQ 音乐账号</h3>
+      <h3>暂未登录汽水音乐账号</h3>
       <p>点击左下角「账号信息」或下方按钮扫码登录，即可同步「我喜欢」与个人收藏歌单</p>
       <button class="btn-green" style="height:48px; padding:0 26px; font-size:15.5px;" onclick="switchTab('account')"><svg class="i"><use href="#i-qr"/></svg>去扫码登录</button>
     </div>
@@ -1509,7 +1509,7 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
     <div class="hero">
       <div>
         <div class="hero-t" id="toplistTitle">热歌榜</div>
-        <div class="hero-s" id="toplistDesc">QQ音乐官方实时榜单</div>
+        <div class="hero-s" id="toplistDesc">汽水音乐实时推荐榜单</div>
       </div>
       <div class="sec-actions">
         <button class="btn-ghost" onclick="shufflePlayList(toplistTracks)"><svg class="i"><use href="#i-shuffle"/></svg>随机</button>
@@ -1597,8 +1597,8 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
           <div class="acc-hero-top">
             <img class="acc-avatar-lg" id="accAvatar" alt="" onerror="if(typeof DEFAULT_COVER!=='undefined'&&this.src!==DEFAULT_COVER)this.src=DEFAULT_COVER">
             <div class="acc-hero-meta">
-              <div class="acc-hero-name"><span id="accName">QQ音乐用户</span><span class="vip-tag" id="vipTag">绿钻 · 无损音质</span></div>
-              <div class="acc-hero-sub" id="accSub">已登录 QQ 音乐</div>
+              <div class="acc-hero-name"><span id="accName">汽水音乐用户</span><span class="vip-tag" id="vipTag">VIP · 极高音质</span></div>
+              <div class="acc-hero-sub" id="accSub">已登录汽水音乐</div>
               <div class="acc-hero-sync" id="accSyncInfo">已同步个人歌单</div>
             </div>
           </div>
@@ -1633,37 +1633,27 @@ html.ts-rot, html.ts-rot * { touch-action: none !important; }
       <div id="loginPanelContainer" class="login-grid">
         <div class="qr-panel">
           <div class="seg">
-            <button class="chip active" id="modeBtnQq" onclick="switchQrMode('qq')">手机 QQ</button>
-            <button class="chip" id="modeBtnWx" onclick="switchQrMode('wx')">微信</button>
+            <button class="chip active" id="modeBtnQq" onclick="switchQrMode('douyin')">抖音 App 扫码</button>
           </div>
           <div class="qr-img-box" id="qrBox">正在加载二维码…</div>
-          <div class="qr-status" id="qrStatus">请用手机 QQ 扫码登录</div>
+          <div class="qr-status" id="qrStatus">请用已登录的抖音 App 扫码登录汽水音乐</div>
           <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center;">
             <button class="btn-ghost" onclick="startQr()"><svg class="i"><use href="#i-refresh"/></svg>刷新二维码</button>
             <button class="btn-ghost" id="cancelLoginBtn" style="display:none;" onclick="cancelSwitchAccount()">返回账号信息</button>
           </div>
         </div>
         <div class="card">
-          <div class="card-t">或者输入 QQ 号</div>
-          <div class="card-s">免扫码，直接读取公开的「我喜欢」和歌单</div>
+          <div class="card-t">连接汽水 API / 绑定账号</div>
+          <div class="card-s">支持填入独立 qishui-api 地址（如 http://192.168.x.x:3300）、汽水 Cookie/sessionid 或歌单分享链接</div>
           <div class="uin-row">
-            <input id="uinInput" class="uin-input" placeholder="QQ 号" readonly>
-            <button class="btn-green" style="height:48px; padding:0 16px;" onclick="bindUin()">同步</button>
+            <input id="uinInput" class="uin-input" placeholder="http://IP:3300 或 sessionid=...">
+            <button class="btn-green" style="height:48px; padding:0 16px;" onclick="bindUin()">保存</button>
           </div>
-          <div class="numpad">
-            <button class="num-key" onclick="addDigit('1')">1</button>
-            <button class="num-key" onclick="addDigit('2')">2</button>
-            <button class="num-key" onclick="addDigit('3')">3</button>
-            <button class="num-key" onclick="addDigit('4')">4</button>
-            <button class="num-key" onclick="addDigit('5')">5</button>
-            <button class="num-key" onclick="addDigit('6')">6</button>
-            <button class="num-key" onclick="addDigit('7')">7</button>
-            <button class="num-key" onclick="addDigit('8')">8</button>
-            <button class="num-key" onclick="addDigit('9')">9</button>
-            <button class="num-key fn" onclick="document.getElementById('uinInput').value=''">清空</button>
-            <button class="num-key" onclick="addDigit('0')">0</button>
-            <button class="num-key fn" onclick="document.getElementById('uinInput').value=document.getElementById('uinInput').value.slice(0,-1)">⌫</button>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <button class="btn-ghost" onclick="document.getElementById('uinInput').value='http://127.0.0.1:3300'">填入本机 3300</button>
+            <button class="btn-ghost" onclick="document.getElementById('uinInput').value=''">清空</button>
           </div>
+          <div class="card-s" id="qishuiModeHint" style="margin-top:12px; opacity:0.85;">当前模式：未配置外部 API 时自动使用本机 H5 直连兜底</div>
         </div>
       </div>
     </div>
@@ -2584,7 +2574,7 @@ function safeImg(u) {
   if (typeof u !== 'string') return '';
   const s = u.trim();
   if (/[\x00-\x20\x7f\\]/.test(s)) return '';
-  return /^(?:https?:\/\/(?:[a-z0-9-]+\.)*(?:gtimg\.cn|qq\.com|qlogo\.cn|qpic\.cn)\/|data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$|\/api\/music\/radio\/emblem\/[A-Za-z0-9_-]+\.svg$)/i.test(s) ? s : '';
+  return /^(?:https?:\/\/(?:[a-z0-9-]+\.)*(?:byteimg\.com|ibyteimg\.com|douyinpic\.com|pstatp\.com|douyin\.com|qishui\.com|bytedance\.com|snssdk\.com|bytecdn\.cn|bytecdntp\.com)\/|data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$|\/api\/music\/radio\/emblem\/[A-Za-z0-9_-]+\.svg$)/i.test(s) ? s : '';
 }
 
 // Playlist names from the backend carry a leading emoji (e.g. "❤️ 我喜欢"); strip it for the cleaner card UI.
@@ -3125,10 +3115,10 @@ function updateAccountUi(profile) {
       }
       pill.innerHTML = `${avaUrl ? `<img src="${esc(avaUrl)}" alt="" onerror="this.style.display='none'">` : `<span class="ph">${icon('i-user')}</span>`}<span>${esc(profile.nickname)}</span>`;
       document.getElementById('accAvatar').src = avaUrl || DEFAULT_COVER;
-      document.getElementById('accName').textContent = profile.nickname || 'QQ音乐用户';
+      document.getElementById('accName').textContent = profile.nickname || '汽水音乐用户';
       document.getElementById('vipTag').style.display = profile.isVip === false ? 'none' : '';
-      const lt = profile.loginType === 'wx' ? '微信扫码登录' : (profile.isVip === false ? 'QQ 号歌单绑定' : '手机 QQ 扫码登录');
-      document.getElementById('accSub').textContent = `账号 ID：${profile.userId} · ${lt}`;
+      const lt = profile.loginType === 'cookie' ? 'Cookie 绑定登录' : '抖音 App 扫码登录';
+      document.getElementById('accSub').textContent = `账号 ID：${profile.userId || profile.uin || '-'} · ${lt}`;
     } else {
       railBtn.classList.remove('has-ava');
       pill.innerHTML = `<span class="ph">${icon('i-qr')}</span><span>扫码登录</span>`;
@@ -3153,7 +3143,7 @@ function updateAccountUi(profile) {
     lastUiBoxMode = uiMode;
     accInfoBox.style.display = showLogin ? 'none' : 'flex';
     loginBox.style.display = showLogin ? 'grid' : 'none';
-    accViewTitle.textContent = showLogin ? (logged ? '切换 QQ 音乐账号' : '扫码登录账号') : '账号信息';
+    accViewTitle.textContent = showLogin ? (logged ? '切换汽水音乐账号' : '登录汽水音乐') : '账号信息';
     accStatePill.textContent = logged ? (profile.isVip === false ? '公开歌单绑定' : '已授权登录') : '未登录';
     accStatePill.classList.toggle('out', !logged);
     cancelBtn.style.display = (showLogin && logged) ? 'inline-flex' : 'none';
@@ -3565,7 +3555,7 @@ async function loadToplist(topId, btnEl) {
     toplistTracks = cached.tracks;
     const meta = toplistMeta[topId];
     document.getElementById('toplistDesc').textContent =
-      `${meta && meta.desc ? meta.desc : 'QQ音乐官方实时榜单'} · ${toplistTracks.length} 首`;
+      `${meta && meta.desc ? meta.desc : '汽水音乐实时推荐榜单'} · ${toplistTracks.length} 首`;
     renderSongRows(toplistTracks, 'toplistSongs', 'toplistTracks', false);
     if (monoNow() - cached.at <= 180000) { topLoading = false; return; }
   } else {
@@ -3583,7 +3573,7 @@ async function loadToplist(topId, btnEl) {
     toplistTracks = tracks;
     const meta = toplistMeta[topId];
     document.getElementById('toplistDesc').textContent =
-      `${meta && meta.desc ? meta.desc : 'QQ音乐官方实时榜单'} · ${toplistTracks.length} 首`;
+      `${meta && meta.desc ? meta.desc : '汽水音乐实时推荐榜单'} · ${toplistTracks.length} 首`;
     if (!cached || nextSig !== cached.sig) renderSongRows(toplistTracks, 'toplistSongs', 'toplistTracks', false);
   } catch (e) {
     if (!cached && selectedTopId === topId && reqSeq === topReqSeq) {
@@ -3985,15 +3975,18 @@ let bindBusy = false;
 async function bindUin() {
   const val = document.getElementById('uinInput').value.trim();
   if (!val || bindBusy) return;
-  if (/^\d+$/.test(val) && !/^[1-9]\d{4,11}$/.test(val.replace(/^0+/, ''))) {
-    document.getElementById('qrStatus').textContent = '请输入 5～12 位有效 QQ 号';
-    return;
-  }
   bindBusy = true;
   stateMutSeq++;
   try {
     const res = await api('/api/music/bind', { input: val });
     if (res && res.ok) {
+      document.getElementById('qrStatus').textContent = res.msg || '保存成功';
+      const hintEl = document.getElementById('qishuiModeHint');
+      if (hintEl && res.api_base !== undefined) {
+        hintEl.textContent = res.api_base
+          ? (res.api_reachable ? `已连接独立 API：${res.api_base}` : `已保存 API（暂不可达，自动 H5 兜底）：${res.api_base}`)
+          : '当前模式：本机 H5 直连兜底';
+      }
       forceShowLogin = false;
       lastAccSig = '';
       lastUiBoxMode = '';
@@ -4019,10 +4012,9 @@ async function bindUin() {
 }
 
 function switchQrMode(m) {
-  if (m === currentQrMode && ((currentQrsig && qrTimer) || qrCreating)) return;
-  currentQrMode = m;
-  document.getElementById('modeBtnQq').classList.toggle('active', m === 'qq');
-  document.getElementById('modeBtnWx').classList.toggle('active', m === 'wx');
+  currentQrMode = m || 'douyin';
+  const btn = document.getElementById('modeBtnQq');
+  if (btn) btn.classList.add('active');
   startQr();
 }
 
@@ -4054,9 +4046,9 @@ async function startQr() {
   }
   qrRetryAfter = 0;
   currentQrsig = res.qrsig;
-  const qrSrc = safeImg(res.qr_img || '');
+  const qrSrc = safeImg(res.qr_img || res.qr_image || '');
   box.innerHTML = qrSrc ? `<img src="${esc(qrSrc)}" alt="扫码">` : '二维码格式异常，请点击刷新';
-  stEl.textContent = currentQrMode === 'wx' ? '打开手机微信扫一扫' : '打开手机 QQ 扫一扫';
+  stEl.textContent = res.copywriting || '请用已登录的抖音 App 扫码登录汽水音乐';
 
   let qrBusy = false;
   const qrStartedAt = monoNow();
@@ -4081,9 +4073,9 @@ async function startQr() {
       stEl.textContent = '二维码过期了，点「刷新二维码」';
       clearInterval(qrTimer); qrTimer = null;
     } else if (chk.code === 66) {
-      stEl.textContent = currentQrMode === 'wx' ? '等待微信扫码…' : '等待手机 QQ 扫码…';
+      stEl.textContent = '等待抖音 App 扫码…';
     } else if (chk.code === 67) {
-      stEl.textContent = '已扫码，请在手机上点确认';
+      stEl.textContent = '已扫码，请在抖音 App 上点确认';
     } else if (chk.code === 0) {
       stEl.textContent = '登录成功，正在同步歌单…';
       clearInterval(qrTimer); qrTimer = null;
@@ -4580,7 +4572,7 @@ async function toggleFav() {
     await toggleRadioStationFav(t.radio_id);
     return;
   }
-  if (!t || !t.mid || t.is_local) { favHud('先播放一首 QQ 音乐的歌', false); return; }
+  if (!t || !t.mid || t.is_local) { favHud('先播放一首汽水音乐的歌', false); return; }
   if (favBusy) return;
   const mid = t.mid, prevLiked = favLiked, want = favLiked !== true;
   ++favReqSeq;

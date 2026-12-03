@@ -856,7 +856,7 @@
     }
     if (!entry) {
       const f = document.createElement('iframe');
-      const title = u.port === '8091' ? 'QQ音乐' : (u.port === '8096' ? 'AI讲题' : '服务器监控');
+      const title = u.port === '8091' ? '汽水音乐' : (u.port === '8096' ? 'AI讲题' : '服务器监控');
       const winName = u.port === '8091' ? 'ts-prewarm' : (u.port === '8096' ? 'ts-tutor-prewarm' : 'ts-monitor-prewarm');
       f.title = title;
       f.dataset.port = u.port;
@@ -891,7 +891,7 @@
     }
     syncSubOpaque(false);
     subLayer.classList.remove('ready', 'warm');
-    subLabelEl.textContent = u.port === '8091' ? '正在打开 QQ音乐' : (u.port === '8096' ? '正在打开 AI讲题' : '正在连接服务器');
+    subLabelEl.textContent = u.port === '8091' ? '正在打开 汽水音乐' : (u.port === '8096' ? '正在打开 AI讲题' : '正在连接服务器');
     root.classList.add('ts-sub');
     apply();
     if (!entry.loading) {
@@ -997,7 +997,7 @@
     // Staggered idle prewarm: QQ音乐 (:8091), Server Monitor skeleton (:8092/ with ts-monitor-prewarm
     // which reads static /assets/servers.json ONLY — never /api/state, keeping Nezha WS 100% idle!),
     // and Brightness (:8092/display). Every dock item opens in <1ms on first tap!
-    setTimeout(() => prewarmSub('http://127.0.0.1:8091/', 'QQ音乐', 'ts-prewarm'), 1100);
+    setTimeout(() => prewarmSub('http://127.0.0.1:8091/', '汽水音乐', 'ts-prewarm'), 1100);
     setTimeout(() => prewarmSub('http://127.0.0.1:8092/', '服务器监控', 'ts-monitor-prewarm'), 1700);
     setTimeout(() => prewarmSub('http://127.0.0.1:8096/', 'AI讲题', 'ts-tutor-prewarm'), 2300);
     clearTimeout(srvBadgeTimer);
@@ -1574,7 +1574,7 @@
     return s;
   };
   const msgText = el => el ? walkMsg(el).trim() : '';
-  const okImg = u => typeof u === 'string' && !/[\x00-\x20\x7f\\]/.test(u) && /^(?:https?:\/\/(?:[a-z0-9-]+\.)*(?:gtimg\.cn|qq\.com|qlogo\.cn|qpic\.cn)\/|data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$|http:\/\/(?:127\.0\.0\.1|localhost):8091\/api\/music\/radio\/emblem\/[A-Za-z0-9_-]+\.svg$)/i.test(u);
+  const okImg = u => typeof u === 'string' && !/[\x00-\x20\x7f\\]/.test(u) && /^(?:https?:\/\/(?:[a-z0-9-]+\.)*(?:byteimg\.com|ibyteimg\.com|douyinpic\.com|pstatp\.com|douyin\.com|qishui\.com|bytedance\.com|snssdk\.com|bytecdn\.cn|bytecdntp\.com)\/|data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$|http:\/\/(?:127\.0\.0\.1|localhost):8091\/api\/music\/radio\/emblem\/[A-Za-z0-9_-]+\.svg$)/i.test(u);
   const line = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const RC_ICONS = {
     music: line('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),

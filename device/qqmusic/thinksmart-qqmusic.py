@@ -443,51 +443,9 @@ def _sleep_sound_label(snd) -> str:
 
 
 def _qq_playable_tracks(tracks: list) -> list:
-    """Songs this account can play (one batched vkey request per 60 songs); on any error the list is kept as is."""
-    out = []
-    anon_hdrs = {'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Origin': 'https://y.qq.com', 'Content-Type': 'application/json'}
-    anon_comm = {'ct': 24, 'cv': 0, 'uin': '0', 'format': 'json'}
-    try:
-        cfg = load_config()
-        has_ck = bool((cfg.get('cookies_str') or cfg.get('qm_keyst') or '').strip())
-        refreshed = False
-        for i in range(0, min(len(tracks), 120), 60):
-            part = [t for t in tracks[i:i + 60] if t.get('mid')]
-            if not part:
-                continue
-            mids = [t['mid'] for t in part]
-            fns = [f"C400{t.get('media_mid') or t['mid']}.m4a" for t in part]
-            stypes = [0] * len(part)
+    """汽水音乐曲目列表直接透传（播放时由 resolve_qq_vkey 按需解析流地址与解密密钥）。"""
+    return list(tracks)
 
-            def _batch_vkey(use_anon: bool):
-                u = '0' if use_anon else str(load_config().get('uin') or '10000')
-                c = anon_comm if use_anon else _qq_comm()
-                h = anon_hdrs if use_anon else _qq_headers()
-                pl = {'comm': c, 'req_0': {'module': 'vkey.GetVkeyServer', 'method': 'CgiGetVkey', 'param': {
-                    'guid': '10000', 'songmid': mids, 'filename': fns,
-                    'songtype': stypes, 'uin': u, 'loginflag': 1, 'platform': '20'}}}
-                rq = urllib.request.Request('https://u.y.qq.com/cgi-bin/musicu.fcg', data=json.dumps(pl).encode('utf-8'), headers=h)
-                with _safe_urlopen(rq, timeout=6) as r:
-                    return json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-
-            d = _batch_vkey(False)
-            ok = {x.get('songmid') for x in (d.get('req_0', {}).get('data', {}).get('midurlinfo') or []) if x.get('purl')}
-            auth_err = d.get('code') in (1000, 2001) or (d.get('req_0') or {}).get('code') in (1000, 2001)
-            if has_ck and not refreshed and (auth_err or not ok) and _refresh_musickey_from_cookies():
-                refreshed = True
-                d = _batch_vkey(False)
-                ok = {x.get('songmid') for x in (d.get('req_0', {}).get('data', {}).get('midurlinfo') or []) if x.get('purl')}
-                auth_err = d.get('code') in (1000, 2001) or (d.get('req_0') or {}).get('code') in (1000, 2001)
-            if has_ck and (auth_err or not ok):
-                d2 = _batch_vkey(True)
-                ok2 = {x.get('songmid') for x in (d2.get('req_0', {}).get('data', {}).get('midurlinfo') or []) if x.get('purl')}
-                if ok2:
-                    ok = ok2
-            out.extend(t for t in part if t['mid'] in ok)
-    except Exception as e:
-        log.warning('sleep playlist check failed (%s); playing it unchecked', type(e).__name__)
-        return tracks
-    return out
 
 USB_MNT_DIR = Path('/mnt/usb')
 LOCAL_DIRS = [
@@ -502,18 +460,13 @@ UA = (
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 )
 
-TOPLISTS = [
-    {'id': 26, 'name': '🔥 热歌榜', 'desc': 'QQ音乐全网最热流行单曲'},
-    {'id': 62, 'name': '🚀 飙升榜', 'desc': '热度急速上升的热门新曲'},
-    {'id': 27, 'name': '🆕 新歌榜', 'desc': '最新发行的华语及全球新歌'},
-    {'id': 4,  'name': '💎 流行指数榜', 'desc': '潮流风向标热门金曲'},
-    {'id': 5,  'name': '🇨🇳 内地榜', 'desc': '内地最受欢迎流行歌曲'},
-    {'id': 59, 'name': '🇭🇰 香港地区榜', 'desc': '经典与最新粤语金曲'},
-    {'id': 61, 'name': '🇹🇼 台湾地区榜', 'desc': '华语流行经典热歌'},
-    {'id': 3,  'name': '🌍 欧美榜', 'desc': '欧美流行热单精选'},
-    {'id': 16, 'name': '🇰🇷 韩国榜', 'desc': 'K-Pop 潮流韩语热歌榜'},
-    {'id': 17, 'name': '🇯🇵 日本榜', 'desc': 'J-Pop 与动漫流行金曲'},
-]
+import sys as _qs_sys
+_QS_DIR = str(Path(__file__).resolve().parent)
+if _QS_DIR not in _qs_sys.path:
+    _qs_sys.path.insert(0, _QS_DIR)
+import qishui_provider as _qishui
+
+TOPLISTS = _qishui.TOPLISTS
 
 _SESSION_LOCK = threading.Lock()
 _CFG_LOCK = threading.RLock()
@@ -1100,1270 +1053,106 @@ def save_config(cfg: dict):
             _DIR201_GEN += 1
 
 
-def _is_wx_login(cfg: dict, extra_cookie: str = '') -> bool:
-    mk = str(cfg.get('qm_keyst') or '')
-    if mk.startswith('Q_H_L_'):
-        return False
-    if mk.startswith('W_X_'):
-        return True
-    prof = cfg.get('user_profile') if isinstance(cfg.get('user_profile'), dict) else {}
-    if prof.get('loginType') == 'qq':
-        return False
-    if prof.get('loginType') == 'wx':
-        return True
-    ck = extra_cookie or str(cfg.get('cookies_str') or '')
-    return 'wxuin=' in ck or 'tmeLoginType=1' in ck
-
-
-def _qq_headers(extra_cookie: str = '') -> dict:
-    cfg = load_config()
-    ck = extra_cookie or cfg.get('cookies_str', '')
-    is_wx = _is_wx_login(cfg, ck)
-    if cfg.get('uin') and cfg.get('qm_keyst'):
-        mk = cfg['qm_keyst']
-        if re.search(r'(?:^|;\s*)qm_keyst=', ck):
-            ck = re.sub(r'(^|;\s*)qm_keyst=[^;\s]*', lambda m: m.group(1) + f'qm_keyst={mk}', ck)
-            if re.search(r'(?:^|;\s*)qqmusic_key=', ck):
-                ck = re.sub(r'(^|;\s*)qqmusic_key=[^;\s]*', lambda m: m.group(1) + f'qqmusic_key={mk}', ck)
-            else:
-                ck = f'{ck}; qqmusic_key={mk}'
-            if not re.search(r'(?:^|;\s*)uin=', ck):
-                ck = f"{ck}; uin={cfg['uin']}"
-            if is_wx:
-                if not re.search(r'(?:^|;\s*)wxuin=', ck):
-                    ck = f"{ck}; wxuin={cfg['uin']}"
-                if not re.search(r'(?:^|;\s*)tmeLoginType=', ck):
-                    ck = f'{ck}; tmeLoginType=1'
-        else:
-            mk_part = (
-                f"wxuin={cfg['uin']}; uin={cfg['uin']}; qm_keyst={mk}; qqmusic_key={mk}; tmeLoginType=1"
-                if is_wx else f"uin={cfg['uin']}; qm_keyst={mk}; qqmusic_key={mk}"
-            )
-            ck = f"{ck}; {mk_part}" if ck else mk_part
-    h = {
-        'User-Agent': UA,
-        'Referer': 'https://y.qq.com/',
-        'Origin': 'https://y.qq.com',
-        'Content-Type': 'application/json',
-    }
-    if ck:
-        h['Cookie'] = ck
-    return h
-
-
-def _qq_comm() -> dict:
-    cfg = load_config()
-    uin = str(cfg.get('uin') or '0')
-    comm = {'ct': 24, 'cv': 0, 'uin': uin, 'format': 'json'}
-    if cfg.get('qm_keyst'):
-        comm['authst'] = cfg['qm_keyst']
-        comm['qqmusic_key'] = cfg['qm_keyst']
-        comm['qm_keyst'] = cfg['qm_keyst']
-        if _is_wx_login(cfg):
-            comm['tmeLoginType'] = 1
-    return comm
-
-
-def _hash33(s: str) -> int:
-    e = 0
-    for ch in s:
-        e += (e << 5) + ord(ch)
-    return 2147483647 & e
-
-
-def _gtk(skey: str) -> int:
-    h = 5381
-    for c in skey:
-        h += (h << 5) + ord(c)
-    return h & 0x7FFFFFFF
-
-
-# ---- QQ & WeChat Official QR Code Login (支持手机QQ / 微信 / QQ音乐App 扫码) ----
-
-def qq_qr_create(mode: str = 'qq') -> dict:
-    mode = (mode if isinstance(mode, str) and mode else 'qq').lower()
-    if mode == 'wx':
-        wx_url = (
-            'https://open.weixin.qq.com/connect/qrconnect?appid=wx48db31d50e334801'
-            '&redirect_uri=https%3A%2F%2Fy.qq.com%2Fportal%2Fwx_redirect.html%3Flogin_type%3D2'
-            '%26surl%3Dhttps%253A%252F%252Fy.qq.com%252F&response_type=code&scope=snsapi_login'
-            '&state=STATE#wechat_redirect'
-        )
-        req = urllib.request.Request(wx_url, headers={'User-Agent': UA})
-        try:
-            with _safe_urlopen(req, timeout=6) as r:
-                html = _read_http_bytes(r).decode('utf-8', errors='replace')
-            m = re.search(r'/connect/qrcode/([a-zA-Z0-9_-]+)', html)
-            if not m:
-                return {'ok': False, 'error': '未获取到微信二维码 uuid'}
-            uuid = m.group(1)
-            img_url = f'https://open.weixin.qq.com/connect/qrcode/{uuid}'
-            with _safe_urlopen(urllib.request.Request(img_url, headers={'User-Agent': UA}), timeout=6) as ir:
-                img_b64 = 'data:image/jpeg;base64,' + base64.b64encode(_read_http_bytes(ir)).decode('ascii')
-            log.info('Created WeChat QR code: uuid=%s...', uuid[:10])
-            return {'ok': True, 'mode': 'wx', 'qrsig': uuid, 'qr_img': img_b64}
-        except Exception as e:
-            log.warning('WeChat QR create failed: %s', e)
-            return {'ok': False, 'error': '微信二维码生成失败，请点击刷新重试'}
-
-    # Default: QQ Official QR Login
-    xlogin_url = (
-        'https://xui.ptlogin2.qq.com/cgi-bin/xlogin?appid=716027609&daid=383&style=33'
-        '&login_text=%E7%99%BB%E5%BD%95&hide_title_bar=1&hide_border=1&target=self'
-        '&s_url=https%3A%2F%2Fgraph.qq.com%2Foauth2.0%2Flogin_jump&pt_3rd_aid=100497308'
-    )
-    qr_url = (
-        'https://ssl.ptlogin2.qq.com/ptqrshow?'
-        'appid=716027609&e=2&l=M&s=4&d=72&v=4&t=0.5&daid=383&pt_3rd_aid=100497308'
-    )
-    try:
-        pt_login_sig = ''
-        with _safe_urlopen(urllib.request.Request(xlogin_url, headers={'User-Agent': UA}), timeout=5) as xr:
-            x_ck = '\n'.join(xr.headers.get_all('Set-Cookie') or [])
-            ms = re.search(r'pt_login_sig=([^;\s]+)', x_ck)
-            if ms:
-                pt_login_sig = ms.group(1)
-
-        req = urllib.request.Request(qr_url, headers={'User-Agent': UA, 'Referer': xlogin_url})
-        with _safe_urlopen(req, timeout=6) as r:
-            png_bytes = _read_http_bytes(r)
-            cookies = '\n'.join(r.headers.get_all('Set-Cookie') or [])
-            m = re.search(r'qrsig=([^;\s]+)', cookies)
-            qrsig = m.group(1) if m else ''
-        if not qrsig:
-            return {'ok': False, 'error': '未获取到 QQ 二维码签名'}
-        now_ts = time.monotonic()
-        with _QR_LOCK:
-            for old_k in [k for k, v in list(_QR_SESSIONS.items()) if now_ts - v.get('time', 0) > 600]:
-                _QR_SESSIONS.pop(old_k, None)
-            while len(_QR_SESSIONS) >= 16 and qrsig not in _QR_SESSIONS:
-                _QR_SESSIONS.pop(next(iter(_QR_SESSIONS)), None)
-            _QR_SESSIONS[qrsig] = {'pt_login_sig': pt_login_sig, 'time': now_ts}
-        b64 = 'data:image/png;base64,' + base64.b64encode(png_bytes).decode('ascii')
-        log.info('Created QQ QR code: qrsig=%s...', qrsig[:12])
-        return {'ok': True, 'mode': 'qq', 'qrsig': qrsig, 'qr_img': b64}
-    except Exception as e:
-        log.warning('QQ QR create failed: %s', e)
-        return {'ok': False, 'error': 'QQ二维码生成失败，请点击刷新重试'}
-
-
-def _exchange_code_for_musickey(code: str, appid: str = '', fallback_uin: str = '', fallback_nick: str = '', extra_cookies: dict = None) -> dict:
-    extra_cookies = {k: v for k, v in (extra_cookies or {}).items() if v}
-    graph_p_skey = extra_cookies.get('p_skey', '') if not appid else ''
-    p_skey = extra_cookies.get('p_skey', '') or extra_cookies.get('skey', '')
-    gtk_val = _gtk(p_skey) if p_skey else 5381
-
-    if appid:
-        # WeChat Login (login_type == 2)
-        login_payload = {
-            'comm': {'g_tk': gtk_val, 'platform': 'yqq', 'ct': 24, 'cv': 0, 'tmeAppID': 'qqmusic', 'tmeLoginType': '1'},
-            'req': {
-                'module': 'music.login.LoginServer',
-                'method': 'Login',
-                'param': {'code': code, 'strAppid': appid},
-            },
-        }
-    else:
-        # QQ Login (login_type == 1, matches y.qq.com/portal/wx_redirect.html)
-        login_payload = {
-            'comm': {'g_tk': gtk_val, 'platform': 'yqq', 'ct': 24, 'cv': 0},
-            'req': {
-                'module': 'QQConnectLogin.LoginServer',
-                'method': 'QQLogin',
-                'param': {'code': code},
-            },
-        }
-
-    qm_keyst = ''
-    uin = fallback_uin
-    nick = fallback_nick
-    headurl = f'https://q1.qlogo.cn/g?b=qq&nk={uin}&s=100' if uin else ''
-    if code:
-        try:
-            ck_hdr = '; '.join(f'{k}={v}' for k, v in extra_cookies.items() if v)
-            hdrs = {'User-Agent': UA, 'Referer': 'https://y.qq.com/portal/wx_redirect.html', 'Content-Type': 'application/x-www-form-urlencoded'}
-            if ck_hdr:
-                hdrs['Cookie'] = ck_hdr
-            lreq = urllib.request.Request(
-                'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                data=json.dumps(login_payload).encode('utf-8'),
-                headers=hdrs,
-            )
-            with _safe_urlopen(lreq, timeout=6) as lr:
-                for sc in lr.headers.get_all('Set-Cookie') or []:
-                    part = sc.split(';', 1)[0].strip()
-                    if '=' in part:
-                        k, v = part.split('=', 1)
-                        if v:
-                            extra_cookies[k] = v
-                ldata = json.loads(_read_http_bytes(lr).decode('utf-8', errors='replace'))
-                rinfo = (ldata.get('req') or {}).get('data') or {}
-                qm_keyst = rinfo.get('musickey') or extra_cookies.get('qm_keyst') or extra_cookies.get('qqmusic_key') or ''
-                if rinfo.get('str_musicid') or rinfo.get('musicid'):
-                    uin = str(rinfo.get('str_musicid') or rinfo.get('musicid'))
-                if rinfo.get('nick'):
-                    nick = rinfo['nick']
-                if rinfo.get('logo') or rinfo.get('headurl'):
-                    headurl = rinfo.get('logo') or rinfo.get('headurl')
-                if not appid:
-                    for ck_k, rk_k in (
-                        ('psrf_qqopenid', 'openid'),
-                        ('psrf_qqrefresh_token', 'refresh_token'),
-                        ('psrf_qqaccess_token', 'access_token'),
-                        ('psrf_qqunionid', 'unionid'),
-                        ('psrf_musickey', 'refresh_key'),
-                    ):
-                        rv = rinfo.get(rk_k)
-                        if isinstance(rv, str) and re.fullmatch(r'[A-Za-z0-9_.-]{4,512}', rv.strip()) and not extra_cookies.get(ck_k):
-                            extra_cookies[ck_k] = rv.strip()
-                log.info('OAuth exchange code=%s musickey_len=%d uin=%s nick=%s',
-                         (ldata.get('req') or {}).get('code'), len(qm_keyst), uin, nick)
-        except Exception as e:
-            log.warning('LoginServer exchange error: %s', e)
-
-    if not uin or not qm_keyst:
-        log.warning('OAuth exchange missing uin or qm_keyst; aborting config overwrite')
-        return None
-
-    all_cookies = dict(extra_cookies)
-    if uin:
-        all_cookies['uin'] = uin
-        if appid:
-            all_cookies['wxuin'] = uin
-            all_cookies['tmeLoginType'] = '1'
-        else:
-            all_cookies.pop('wxuin', None)
-            all_cookies.pop('tmeLoginType', None)
-    if qm_keyst:
-        all_cookies['qm_keyst'] = qm_keyst
-        all_cookies['qqmusic_key'] = qm_keyst
-
-    profile = {
-        'userId': uin or 'vip_user',
-        'nickname': nick or f'QQ音乐用户_{uin}',
-        'avatarUrl': headurl,
-        'isVip': bool(qm_keyst),
-        'loginType': 'wx' if appid else 'qq',
-    }
-    with _CFG_LOCK:
-        cfg = load_config()
-        cfg['uin'] = uin
-        cfg['qm_keyst'] = qm_keyst
-        if graph_p_skey:
-            cfg['graph_p_skey'] = graph_p_skey
-        else:
-            cfg.pop('graph_p_skey', None)
-        cfg['cookies_str'] = '; '.join(f'{k}={v}' for k, v in all_cookies.items() if v)
-        cfg['user_profile'] = profile
-        save_config(cfg)
-    _clear_dir201_cache()
-    log.info('Saved QQ Music login profile: %s (uin=%s)', profile['nickname'], uin)
-    return profile
-
-
-def _complete_qq_oauth(check_sig_url: str, nickname_hint: str = '') -> dict:
-    parts = urllib.parse.urlsplit(str(check_sig_url or '').strip())
-    host = (parts.hostname or '').lower().rstrip('.')
-    if parts.scheme != 'https' or parts.username is not None or not (host == 'qq.com' or host.endswith('.qq.com')):
-        raise ValueError(f'Refusing untrusted check_sig URL host: {host!r}')
-    if urllib.request.urlopen is _ORIG_URLOPEN and not _has_only_global_ips(host):
-        raise ValueError(f'Refusing non-global check_sig URL host: {host!r}')
-
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, headers, newurl):
-            return None
-
-    cj = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj), NoRedirect)
-    opener.addheaders = [('User-Agent', UA), ('Referer', 'https://xui.ptlogin2.qq.com/')]
-
-    raw_set_cookies = []
-    try:
-        with opener.open(check_sig_url, timeout=6) as r:
-            raw_set_cookies.extend(r.headers.get_all('Set-Cookie') or [])
-    except urllib.error.HTTPError as he:
-        raw_set_cookies.extend(he.headers.get_all('Set-Cookie') or [])
-        he.close()
-
-    cookie_dict = {}
-    graph_cookies = {}
-    req_host = (urllib.parse.urlsplit(check_sig_url).hostname or '').lower()
-    for c in cj:
-        if c.value:
-            cookie_dict[c.name] = c.value
-            if 'graph.qq.com' in (c.domain or '').lower():
-                graph_cookies[c.name] = c.value
-    for sc in raw_set_cookies:
-        part = sc.split(';', 1)[0].strip()
-        if '=' in part:
-            k, v = part.split('=', 1)
-            if v:
-                cookie_dict[k] = v
-                m_dom = re.search(r';\s*domain\s*=\s*([^;\s]+)', sc, re.I)
-                dom = m_dom.group(1).strip('.').lower() if m_dom else req_host
-                if dom == 'graph.qq.com' or dom.endswith('.graph.qq.com'):
-                    graph_cookies[k] = v
-    cookie_dict.update(graph_cookies)
-
-    uin = re.sub(r'^o0*', '', cookie_dict.get('p_uin', '') or cookie_dict.get('uin', ''))
-    p_skey = cookie_dict.get('p_skey', '') or cookie_dict.get('skey', '')
-    log.info('check_sig cookies: uin=%s has_p_skey=%s keys=%s', uin, bool(p_skey), list(cookie_dict.keys()))
-
-    code = ''
-    if p_skey:
-        auth_data = urllib.parse.urlencode({
-            'response_type': 'code',
-            'client_id': '100497308',
-            'redirect_uri': 'https://y.qq.com/portal/wx_redirect.html?login_type=1&surl=https://y.qq.com/',
-            'scope': 'get_user_info,get_app_friends',
-            'state': 'state',
-            'switch': '',
-            'from_ptlogin': '1',
-            'src': '1',
-            'update_auth': '1',
-            'openapi': '1010_1030',
-            'g_tk': str(_gtk(p_skey)),
-            'auth_time': str(int(time.time() * 1000)),
-            'ui': '00000000-0000-0000-0000-000000000000',
-        }).encode('utf-8')
-        cookie_hdr = '; '.join(f'{k}={v}' for k, v in cookie_dict.items())
-        loc = ''
-        try:
-            if urllib.request.urlopen is _ORIG_URLOPEN and not _has_only_global_ips('graph.qq.com'):
-                raise ValueError('Refusing non-global graph.qq.com host')
-            req_auth = urllib.request.Request(
-                'https://graph.qq.com/oauth2.0/authorize',
-                data=auth_data,
-                headers={
-                    'User-Agent': UA,
-                    'Referer': 'https://graph.qq.com/oauth2.0/show',
-                    'Cookie': cookie_hdr,
-                },
-            )
-            with opener.open(req_auth, timeout=6) as r_auth:
-                loc = r_auth.geturl()
-        except urllib.error.HTTPError as he:
-            loc = he.headers.get('Location', '')
-            he.close()
-        log.info('graph.qq.com authorize redirect Location: %s', re.sub(r'([?&]code=)[^&#]+', r'\1***', loc)[:120])
-        m_code = re.search(r'[?&]code=([^&#]+)', loc)
-        if m_code:
-            code = m_code.group(1)
-
-    return _exchange_code_for_musickey(code, appid='', fallback_uin=uin, fallback_nick=nickname_hint, extra_cookies=cookie_dict)
-
-
-def qq_qr_check(qrsig: str, mode: str = 'qq') -> dict:
-    if not isinstance(qrsig, str) or not qrsig.strip():
-        return {'ok': False, 'error': '缺少 qrsig'}
-    qrsig = qrsig.strip()
-    if len(qrsig) > 512 or any(ord(c) < 0x20 or ord(c) == 0x7f or c in ';\r\n' for c in qrsig):
-        return {'ok': False, 'error': '无效的 qrsig'}
-    mode = (mode if isinstance(mode, str) and mode else 'qq').lower()
-
-    if mode == 'wx':
-        q_uuid = urllib.parse.quote(qrsig, safe='')
-        lp_url = f'https://lp.open.weixin.qq.com/connect/l/qrconnect?uuid={q_uuid}&_={int(time.time() * 1000)}'
-        req = urllib.request.Request(lp_url, headers={'User-Agent': UA, 'Referer': 'https://open.weixin.qq.com/'})
-        try:
-            with _safe_urlopen(req, timeout=2.5) as r:
-                txt = _read_http_bytes(r).decode('utf-8', errors='replace').strip()
-            m_err = re.search(r'wx_errcode=(\d+)', txt)
-            m_code = re.search(r"wx_code='([^']*)'", txt)
-            errcode = int(m_err.group(1)) if m_err else 408
-            wx_code = m_code.group(1) if m_code else ''
-            if errcode != 408:
-                log.info('WeChat QR poll uuid=%s... errcode=%s has_code=%s', qrsig[:10], errcode, bool(wx_code))
-            if errcode == 405 and wx_code:
-                profile = _exchange_code_for_musickey(wx_code, appid='wx48db31d50e334801')
-                if not profile:
-                    return {'ok': False, 'error': '微信登录授权失败，请点击刷新二维码重试'}
-                return {'ok': True, 'code': 0, 'message': '微信登录成功', 'profile': profile}
-            if errcode == 404:
-                return {'ok': True, 'code': 67, 'message': '微信已扫码，请在手机微信上点击确认'}
-            if errcode in (402, 403, 500):
-                return {'ok': True, 'code': 65, 'message': '微信二维码已过期，请点击刷新'}
-            return {'ok': True, 'code': 66, 'message': '等待微信扫码...'}
-        except (TimeoutError, socket.timeout):
-            return {'ok': True, 'code': 66, 'message': '等待微信扫码...'}
-        except urllib.error.URLError as ue:
-            if 'timed out' in str(ue).lower():
-                return {'ok': True, 'code': 66, 'message': '等待微信扫码...'}
-            log.warning('WeChat QR poll URLError: %s', ue)
-            return {'ok': False, 'error': '二维码连接波动，请点击刷新重试'}
-        except OSError as oe:
-            if 'timed out' in str(oe).lower():
-                return {'ok': True, 'code': 66, 'message': '等待微信扫码...'}
-            log.warning('WeChat QR poll OSError: %s', oe)
-            return {'ok': False, 'error': '二维码连接波动，请点击刷新重试'}
-        except Exception as e:
-            log.warning('WeChat QR poll error: %s', e)
-            return {'ok': False, 'error': '二维码服务暂时不可用，请点击刷新重试'}
-
-    # QQ QR Check
-    with _QR_LOCK:
-        sess = dict(_QR_SESSIONS.get(qrsig) or {})
-    pt_login_sig = str(sess.get('pt_login_sig') or '').translate({10: None, 13: None, 59: None})
-    q_login_sig = urllib.parse.quote(pt_login_sig, safe='')
-    token = _hash33(qrsig)
-    chk_url = (
-        f'https://ssl.ptlogin2.qq.com/ptqrlogin?u1=https%3A%2F%2Fgraph.qq.com%2Foauth2.0%2Flogin_jump'
-        f'&ptqrtoken={token}&ptredirect=0&h=1&t=1&g=1&from_ui=1&ptlang=2052'
-        f'&action=0-0-{int(time.time() * 1000)}&js_ver=24032716&js_type=1'
-        f'&login_sig={q_login_sig}&pt_uistyle=40&aid=716027609&daid=383&pt_3rd_aid=100497308'
-    )
-    ck = f'qrsig={qrsig}' + (f'; pt_login_sig={pt_login_sig}' if pt_login_sig else '')
-    req = urllib.request.Request(
-        chk_url,
-        headers={
-            'User-Agent': UA,
-            'Referer': 'https://xui.ptlogin2.qq.com/',
-            'Cookie': ck,
-        },
-    )
-    try:
-        with _safe_urlopen(req, timeout=6) as r:
-            txt = _read_http_bytes(r).decode('utf-8', errors='replace').strip()
-        parts = re.findall(r"'([^']*)'", txt)
-        if len(parts) < 5 or not parts[0].isdigit():
-            log.info('QQ QR unexpected response: %s', txt[:120])
-            return {'ok': True, 'code': -1, 'message': '二维码状态异常，请点击刷新重试'}
-        code = int(parts[0])
-        jump_url = parts[2]
-        msg = parts[4]
-        nick = parts[5] if len(parts) > 5 else ''
-        if code != 66:
-            log.info('QQ QR poll code=%d msg=%s nick=%s jump=%s', code, msg, nick, bool(jump_url))
-        if code == 0 and jump_url:
-            with _QR_LOCK:
-                _QR_SESSIONS.pop(qrsig, None)
-            profile = _complete_qq_oauth(jump_url, nick)
-            if not profile:
-                return {'ok': False, 'error': 'QQ登录授权失败，请点击刷新二维码重试'}
-            return {'ok': True, 'code': 0, 'message': '登录成功', 'profile': profile}
-        if code == 65:
-            with _QR_LOCK:
-                _QR_SESSIONS.pop(qrsig, None)
-        return {'ok': True, 'code': code, 'message': msg, 'nickname': nick}
-    except Exception as e:
-        log.warning('qq_qr_check error: %s', e)
-        return {'ok': False, 'error': '二维码服务暂时不可用，请点击刷新重试'}
-
-
-def qq_bind_uin(raw_input: str) -> dict:
-    """Bind a QQ Number (UIN) or full y.qq.com Cookie string."""
-    if isinstance(raw_input, int) and not isinstance(raw_input, bool):
-        raw_input = str(raw_input)
-    raw = raw_input.strip() if isinstance(raw_input, str) else ''
-    if not raw:
-        return {'ok': False, 'error': '请输入 QQ 号或 Cookie'}
-    with _CFG_LOCK:
-        cfg = load_config()
-        if raw.isascii() and raw.isdigit():
-            uin = raw.lstrip('0')
-            if not (5 <= len(uin) <= 20):
-                return {'ok': False, 'error': '请输入 5～20 位有效账号'}
-            if str(cfg.get('uin') or '') != uin:
-                cfg['qm_keyst'] = ''
-                cfg['cookies_str'] = ''
-                cfg.pop('graph_p_skey', None)
-            profile = {
-                'userId': uin,
-                'nickname': f'QQ音乐用户 ({uin})',
-                'avatarUrl': f'https://q1.qlogo.cn/g?b=qq&nk={uin}&s=100' if len(uin) <= 12 else '',
-                'isVip': bool(cfg.get('qm_keyst')),
-            }
-            cfg['uin'] = uin
-            cfg['user_profile'] = profile
-            save_config(cfg)
-            _clear_dir201_cache()
-            return {'ok': True, 'profile': profile}
-
-        # Parse full Cookie string (containing uin=...; qm_keyst=...) — strip control/non-ASCII header chars
-        clean_raw = re.sub(r'[\x00-\x1f\x7f-\uffff]+', '', raw).strip()
-        m_uin = re.search(r'(?:^|;\s*)(?:wxuin|p_uin|uin)=o?0*([1-9][0-9]{4,19})(?=[;\s]|$)', clean_raw)
-        m_key = re.search(r'(?:^|;\s*)(?:qm_keyst|qqmusic_key)=([^;\s]{1,1024})', clean_raw)
-        if not m_key and not re.fullmatch(r'[A-Za-z0-9_.=-]{16,1024}', clean_raw):
-            return {'ok': False, 'error': '请输入有效 QQ 号或包含 qm_keyst 的 Cookie'}
-        prev_uin = str(cfg.get('uin') or '').strip()
-        uin = m_uin.group(1) if m_uin else (prev_uin if prev_uin.isascii() and prev_uin.isdigit() else '10000')
-        qm_keyst = m_key.group(1) if m_key else clean_raw
-        is_wx = qm_keyst.startswith('W_X_') or 'wxuin=' in clean_raw or 'tmeLoginType=1' in clean_raw
-        profile = {
-            'userId': uin,
-            'nickname': f'QQ音乐绿钻VIP ({uin})',
-            'avatarUrl': f'https://q1.qlogo.cn/g?b=qq&nk={uin}&s=100' if (not is_wx and uin.isascii() and uin.isdigit() and len(uin) <= 12) else '',
-            'isVip': True,
-            'loginType': 'wx' if is_wx else 'qq',
-        }
-        cfg['uin'] = uin
-        cfg['qm_keyst'] = qm_keyst
-        cfg.pop('graph_p_skey', None)
-        if '=' in clean_raw:
-            cfg['cookies_str'] = clean_raw[:4096]
-        elif is_wx:
-            cfg['cookies_str'] = f'wxuin={uin}; uin={uin}; qm_keyst={qm_keyst}; qqmusic_key={qm_keyst}; tmeLoginType=1'
-        else:
-            cfg['cookies_str'] = f'uin={uin}; qm_keyst={qm_keyst}; qqmusic_key={qm_keyst}'
-        cfg['user_profile'] = profile
-        save_config(cfg)
-        _clear_dir201_cache()
-        return {'ok': True, 'profile': profile}
-
-
-def _clear_dir201_cache():
-    global _DIR201_CACHE, _DIR201_GEN
-    with _DIR201_LOCK:
-        _DIR201_CACHE = None
-        _DIR201_GEN += 1
-
-
-def qq_logout() -> dict:
-    with _CFG_LOCK:
-        cfg = load_config()
-        cfg['uin'] = ''
-        cfg['qm_keyst'] = ''
-        cfg.pop('graph_p_skey', None)
-        cfg['cookies_str'] = ''
-        cfg['user_profile'] = None
-        save_config(cfg)
-    _clear_dir201_cache()
-    return {'ok': True}
-
-
-# ---- QQ Music Data & Stream Resolution ----
-
-def _default_quality_label(cfg: dict = None) -> str:
-    q = (cfg if isinstance(cfg, dict) else load_config()).get('quality_level', 'lossless')
-    if q == 'lossless':
-        return 'SQ 无损 FLAC'
-    if q == 'standard':
-        return 'AAC 极高音质'
-    return 'HQ 320k MP3'
-
-
-def _format_qq_song(s: dict, purl_map: dict = None, default_q: str = None) -> dict:
-    mid = s.get('mid') or s.get('songmid') or ''
-    media_mid = (s.get('file') or {}).get('media_mid') or s.get('strMediaMid') or mid
-    title = (s.get('name') or s.get('songname') or '').strip()
-    singers = s.get('singer') or []
-    artist = '/'.join(x.get('name', '') for x in singers if x.get('name'))
-    album_obj = s.get('album') or {}
-    album_name = (album_obj.get('name') or s.get('albumname') or '').strip()
-    albummid = album_obj.get('mid') or s.get('albummid') or ''
-    cover = f'https://y.gtimg.cn/music/photo_new/T002R500x500M000{albummid}.jpg' if albummid else ''
-    thumb = f'https://y.gtimg.cn/music/photo_new/T002R150x150M000{albummid}.jpg' if albummid else ''
-    duration = int(s.get('interval') or 0)
-    pay_obj = s.get('pay') or {}
-    pay_play = pay_obj.get('pay_play') or pay_obj.get('payplay', 0)
-
-    url_info = (purl_map or {}).get(mid) or {}
-    if default_q is None:
-        default_q = _default_quality_label()
-    return {
-        'mid': mid,
-        'media_mid': media_mid,
-        'title': title,
-        'artist': artist,
-        'album': album_name,
-        'albummid': albummid,
-        'cover': cover,
-        'thumb': thumb,
-        'duration': duration,
-        'vip': bool(pay_play),
-        'source': url_info.get('source', 'QQ音乐·SQ无损'),
-        'quality': url_info.get('quality', default_q),
-        'url': url_info.get('url'),
-        'headers': {'User-Agent': UA, 'Referer': 'https://y.qq.com/'},
-        'is_local': False,
-    }
-
-
-def _refresh_musickey_from_cookies() -> bool:
-    """Silently refresh qm_keyst (musickey) via QQ p_skey OAuth or saved 60-day refresh_token."""
-    global _LAST_REFRESH_FAIL, _LAST_REFRESH_OK, _DEAD_PSKEY
-
-    def _upsert_ck(ck_s: str, key: str, val: str) -> str:
-        pat = rf'(^|;\s*){re.escape(key)}=[^;\s]*'
-        if re.search(pat, ck_s):
-            return re.sub(pat, lambda m: f'{m.group(1)}{key}={val}', ck_s, count=1)
-        return f'{ck_s}; {key}={val}' if ck_s else f'{key}={val}'
-
-    with _REFRESH_LOCK:
-        cfg = load_config()
-        cookies = str(cfg.get('cookies_str') or '')
-        uin = str(cfg.get('uin') or '')
-        m = re.search(r'(?:^|;\s*)p_skey=([^;\s]+)', cookies)
-        p_skey = str(cfg.get('graph_p_skey') or '').strip() or (m.group(1) if m else '')
-        m_rt = re.search(r'(?:^|;\s*)psrf_qqrefresh_token=([^;\s]+)', cookies)
-        m_oid = re.search(r'(?:^|;\s*)psrf_qqopenid=([^;\s]+)', cookies)
-        m_at = re.search(r'(?:^|;\s*)psrf_qqaccess_token=([^;\s]+)', cookies)
-        m_uid = re.search(r'(?:^|;\s*)psrf_qqunionid=([^;\s]+)', cookies)
-        m_rk = re.search(r'(?:^|;\s*)psrf_musickey=([^;\s]+)', cookies)
-        qq_ref_tok = m_rt.group(1) if m_rt else ''
-        qq_openid = m_oid.group(1) if m_oid else ''
-        qq_acc_tok = m_at.group(1) if m_at else ''
-        qq_unionid = m_uid.group(1) if m_uid else ''
-        qq_ref_key = (m_rk.group(1) if m_rk else '') or str(cfg.get('qm_keyst') or '').strip()
-
-        if not uin or (not p_skey and not (qq_ref_tok and qq_openid)):
-            return False
-        if cfg.get('graph_p_skey') and p_skey:
-            cookies = _upsert_ck(cookies, 'p_skey', p_skey)
-        key_id = (uin, p_skey, qq_ref_tok)
-        if _LAST_REFRESH_FAIL[0] == key_id and (time.monotonic() - _LAST_REFRESH_FAIL[1]) < 60.0:
-            return False
-        cur_mk = str(cfg.get('qm_keyst') or '').strip()
-        if cur_mk and _LAST_REFRESH_OK[0] == (uin, cur_mk) and (time.monotonic() - _LAST_REFRESH_OK[1]) < 300.0:
-            return False
-
-        def _commit_refreshed(d_obj: dict, used_via: str) -> bool:
-            global _LAST_REFRESH_OK, _DEAD_PSKEY
-            mk = str((d_obj or {}).get('musickey') or '').strip()
-            if not mk or not re.fullmatch(r'[A-Za-z0-9_.=-]{4,1024}', mk):
-                return False
-            with _CFG_LOCK:
-                cur_cfg = load_config()
-                cur_ck = str(cur_cfg.get('cookies_str') or '')
-                if str(cur_cfg.get('uin') or '') != uin:
-                    log.info('Skipping musickey save because account changed or logged out during refresh')
-                    return False
-                if used_via == 'p_skey':
-                    cur_m = re.search(r'(?:^|;\s*)p_skey=([^;\s]+)', cur_ck)
-                    cur_p_skey = str(cur_cfg.get('graph_p_skey') or '').strip() or (cur_m.group(1) if cur_m else '')
-                    if not cur_p_skey or cur_p_skey != p_skey:
-                        log.info('Skipping musickey save because account changed or logged out during refresh')
-                        return False
-                else:
-                    cur_mrt = re.search(r'(?:^|;\s*)psrf_qqrefresh_token=([^;\s]+)', cur_ck)
-                    if not cur_mrt or cur_mrt.group(1) != qq_ref_tok:
-                        log.info('Skipping musickey save because account changed or logged out during refresh')
-                        return False
-                cur_ck = _upsert_ck(cur_ck, 'qm_keyst', mk)
-                if cur_ck or used_via == 'refresh_token':
-                    cur_ck = _upsert_ck(cur_ck, 'qqmusic_key', mk)
-                if used_via == 'refresh_token':
-                    for ck_k, rk_k in (
-                        ('psrf_qqrefresh_token', 'refresh_token'),
-                        ('psrf_qqaccess_token', 'access_token'),
-                        ('psrf_musickey', 'refresh_key'),
-                    ):
-                        rv = d_obj.get(rk_k)
-                        if isinstance(rv, str) and re.fullmatch(r'[A-Za-z0-9_.=-]{4,1024}', rv.strip()):
-                            cur_ck = _upsert_ck(cur_ck, ck_k, rv.strip())
-                    mct = d_obj.get('musickeyCreateTime')
-                    if isinstance(mct, int) and not isinstance(mct, bool) and mct > 0:
-                        cur_ck = _upsert_ck(cur_ck, 'psrf_musickey_createtime', str(mct))
-                cur_cfg['qm_keyst'] = mk
-                cur_cfg['cookies_str'] = cur_ck
-                save_config(cur_cfg)
-            _LAST_REFRESH_OK = ((uin, mk), time.monotonic())
-            if used_via == 'refresh_token' and p_skey:
-                _DEAD_PSKEY = p_skey
-            elif used_via == 'p_skey' and _DEAD_PSKEY == p_skey:
-                _DEAD_PSKEY = None
-            _clear_dir201_cache()
-            log.info('Silently refreshed QQ Music VIP musickey via %s (len=%d)', used_via, len(mk))
-            return True
-
-        # 1) Try p_skey authorize flow first when available (preserves existing QQ OAuth refresh flow)
-        if p_skey and not (qq_ref_tok and qq_openid and p_skey == _DEAD_PSKEY) and not (urllib.request.urlopen is _ORIG_URLOPEN and not _has_only_global_ips('graph.qq.com')):
-            g_tk = _gtk(p_skey)
-
-            class StopRedir(urllib.request.HTTPRedirectHandler):
-                def redirect_request(self, req, fp, code, msg, headers, newurl):
-                    return None
-
-            opener = urllib.request.build_opener(StopRedir())
-            data = urllib.parse.urlencode({
-                'response_type': 'code',
-                'client_id': '100497308',
-                'redirect_uri': 'https://y.qq.com/portal/wx_redirect.html?login_type=1&surl=https://y.qq.com/',
-                'scope': 'get_user_info,get_app_friends',
-                'state': 'state',
-                'switch': '',
-                'from_ptlogin': '1',
-                'src': '1',
-                'update_auth': '1',
-                'openapi': '1010_1030',
-                'g_tk': str(g_tk),
-                'auth_time': str(int(time.time() * 1000)),
-                'ui': uin,
-            }).encode('utf-8')
-            req = urllib.request.Request(
-                'https://graph.qq.com/oauth2.0/authorize',
-                data=data,
-                headers={
-                    'User-Agent': UA,
-                    'Cookie': cookies,
-                    'Referer': 'https://graph.qq.com/oauth2.0/show?which=Login&display=pc&response_type=code&client_id=100497308&redirect_uri=https%3A%2F%2Fy.qq.com%2Fportal%2Fwx_redirect.html%3Flogin_type%3D1%26surl%3Dhttps%3A%2F%2Fy.qq.com%2F&state=state',
-                },
-            )
-            loc = ''
-            try:
-                with opener.open(req, timeout=5) as resp:
-                    loc = resp.headers.get('Location', '')
-            except urllib.error.HTTPError as e:
-                loc = e.headers.get('Location', '')
-                e.close()
-            except Exception:
-                loc = ''
-
-            mc = re.search(r'code=([A-Za-z0-9_-]+)', loc)
-            if mc:
-                payload = {
-                    'comm': {'g_tk': g_tk, 'platform': 'yqq', 'ct': 24, 'cv': 0},
-                    'req': {
-                        'module': 'QQConnectLogin.LoginServer',
-                        'method': 'QQLogin',
-                        'param': {'code': mc.group(1)},
-                    },
-                }
-                try:
-                    req2 = urllib.request.Request(
-                        'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                        data=json.dumps(payload).encode('utf-8'),
-                        headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json', 'Cookie': cookies},
-                    )
-                    with _safe_urlopen(req2, timeout=5) as r2:
-                        body = json.loads(_read_http_bytes(r2).decode('utf-8', errors='replace'))
-                        d = (body.get('req') or {}).get('data') or {}
-                        if _commit_refreshed(d, 'p_skey'):
-                            return True
-                except Exception as e:
-                    log.warning('Musickey refresh failed: %s', e)
-
-        # 2) Fallback: 60-day OAuth psrf_qqrefresh_token + psrf_qqopenid renewal (works after 24-48h p_skey expires)
-        if qq_ref_tok and qq_openid:
-            if urllib.request.urlopen is _ORIG_URLOPEN and not _has_only_global_ips('u.y.qq.com'):
-                _LAST_REFRESH_FAIL = (key_id, time.monotonic())
-                return False
-            payload_rt = {
-                'comm': {'ct': '24', 'cv': '0', 'format': 'json'},
-                'req': {
-                    'module': 'QQConnectLogin.LoginServer',
-                    'method': 'QQLogin',
-                    'param': {
-                        'openid': qq_openid,
-                        'access_token': qq_acc_tok,
-                        'refresh_token': qq_ref_tok,
-                        'refresh_key': qq_ref_key,
-                        'unionid': qq_unionid,
-                        'musicid': int(uin) if uin.isdigit() else 0,
-                        'musickey': str(cfg.get('qm_keyst') or '').strip(),
-                        'str_musicid': uin,
-                        'loginMode': 2,
-                        'appid': 100497308,
-                    },
-                },
-            }
-            try:
-                req_rt = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps(payload_rt).encode('utf-8'),
-                    headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json'},
-                )
-                with _safe_urlopen(req_rt, timeout=5) as rr:
-                    body_rt = json.loads(_read_http_bytes(rr).decode('utf-8', errors='replace'))
-                    d_rt = (body_rt.get('req') or {}).get('data') or {}
-                    if _commit_refreshed(d_rt, 'refresh_token'):
-                        return True
-            except Exception as e:
-                log.warning('Musickey refresh_token renewal failed: %s', e)
-
-        _LAST_REFRESH_FAIL = (key_id, time.monotonic())
-        return False
-
-
-def resolve_qq_vkey(mid: str, media_mid: str = '', _retried_refresh: bool = False, _anon: bool = False) -> dict:
-    """Resolve official QQ Music stream URL in a single batched call (prioritizing SQ Lossless FLAC)."""
-    if not mid:
-        return None
-    mmid = media_mid or mid
-    cfg = load_config()
-    has_ck = bool((cfg.get('cookies_str') or cfg.get('qm_keyst') or '').strip())
-    uin = '10000' if _anon else str(cfg.get('uin') or '10000')
-    q_mode = cfg.get('quality_level', 'lossless')
-
-    candidates = []
-    if q_mode == 'lossless':
-        candidates.append((f'F000{mmid}.flac', 'SQ 无损 FLAC'))
-        candidates.append((f'M800{mmid}.mp3', 'HQ 320k MP3'))
-    elif q_mode == 'hq':
-        candidates.append((f'M800{mmid}.mp3', 'HQ 320k MP3'))
-        candidates.append((f'F000{mmid}.flac', 'SQ 无损 FLAC'))
-    candidates.append((f'C400{mmid}.m4a', 'AAC 极高音质'))
-    candidates.append((f'M500{mmid}.mp3', '标准音质'))
-
-    filenames = [c[0] for c in candidates]
-    comm = {'ct': 24, 'cv': 0, 'uin': '0', 'format': 'json'} if _anon else _qq_comm()
-    hdrs = (
-        {'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Origin': 'https://y.qq.com', 'Content-Type': 'application/json'}
-        if _anon else _qq_headers()
-    )
-    payload = {
-        'comm': comm,
-        'req_0': {
-            'module': 'vkey.GetVkeyServer',
-            'method': 'CgiGetVkey',
-            'param': {
-                'guid': '10000',
-                'songmid': [mid] * len(filenames),
-                'filename': filenames,
-                'songtype': [0] * len(filenames),
-                'uin': uin,
-                'loginflag': 1,
-                'platform': '20',
-            },
-        },
-    }
-    try:
-        req = urllib.request.Request(
-            'https://u.y.qq.com/cgi-bin/musicu.fcg',
-            data=json.dumps(payload).encode('utf-8'),
-            headers=hdrs,
-        )
-        with _safe_urlopen(req, timeout=5) as r:
-            vdata = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-            d0 = vdata.get('req_0', {}).get('data', {})
-            sips = d0.get('sip') if isinstance(d0.get('sip'), list) else []
-            sip = next(
-                (u.strip() for u in sips if isinstance(u, str) and _is_safe_stream_url(u.strip())),
-                'https://dl.stream.qqmusic.qq.com/',
-            )
-            if not sip.endswith('/'):
-                sip += '/'
-            purl_by_fn = {
-                info.get('filename'): info.get('purl')
-                for info in (d0.get('midurlinfo') or [])
-                if info.get('purl')
-            }
-            for filename, q_label in candidates:
-                if purl_by_fn.get(filename):
-                    cand_url = sip + str(purl_by_fn[filename]).lstrip('/')
-                    if not _is_safe_stream_url(cand_url):
-                        continue
-                    log.info('Resolved %s (%s) -> %s', mid, q_label, filename)
-                    return {
-                        'url': cand_url,
-                        'quality': q_label,
-                        'source': f'QQ音乐·{q_label}',
-                        '_url_ts': time.monotonic(),
-                        'headers': {'User-Agent': UA, 'Referer': 'https://y.qq.com/'},
-                    }
-    except Exception as e:
-        log.warning('resolve_qq_vkey error: %s', e)
-
-    if not _anon and not _retried_refresh and _refresh_musickey_from_cookies():
-        return resolve_qq_vkey(mid, media_mid, _retried_refresh=True)
-    if not _anon and has_ck:
-        return resolve_qq_vkey(mid, media_mid, _retried_refresh=True, _anon=True)
-    return None
-
-
-_BILI_CJ = None
-_BILI_CJ_TS = 0.0
-_BILI_CJ_LOCK = threading.Lock()
-
-
-def resolve_hires_fallback(query: str, title_hint: str = '', artist_hint: str = '') -> dict:
-    """High-bitrate full-track stream resolver when a track is VIP-locked without a VIP key."""
-    global _BILI_CJ, _BILI_CJ_TS
-    try:
-        if urllib.request.urlopen is _ORIG_URLOPEN and (
-            not _has_only_global_ips('www.bilibili.com') or not _has_only_global_ips('api.bilibili.com')
-        ):
-            return None
-        now = time.monotonic()
-        with _BILI_CJ_LOCK:
-            cj = _BILI_CJ
-            need_init = cj is None or (now - _BILI_CJ_TS) > 3600.0
-            if need_init:
-                cj = http.cookiejar.CookieJar()
-        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj), _SafeRedirectHandler)
-        opener.addheaders = [('User-Agent', UA), ('Referer', 'https://www.bilibili.com/')]
-        if need_init:
-            with opener.open('https://www.bilibili.com/', timeout=4) as r0:
-                r0.read(64)
-            with _BILI_CJ_LOCK:
-                _BILI_CJ = cj
-                _BILI_CJ_TS = time.monotonic()
-
-        q = f'{query} 完整版 无损'
-        surl = 'https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=' + urllib.parse.quote(q)
-        with opener.open(surl, timeout=4) as r:
-            sdata = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-            results = sdata.get('data', {}).get('result', [])
-        if not results:
-            return None
-
-        t_hint = (title_hint or '').strip().lower()
-        a_hint = (artist_hint or '').strip().lower()
-        best_item = None
-        best_score = -1
-        for item in results[:8]:
-            dur_str = str(item.get('duration', '0:0'))
-            parts = [int(x) for x in dur_str.split(':') if x.isdigit()]
-            if len(parts) == 3:
-                secs = parts[0] * 3600 + parts[1] * 60 + parts[2]
-            elif len(parts) == 2:
-                secs = parts[0] * 60 + parts[1]
-            else:
-                secs = 240
-            if not (60 <= secs <= 720):
-                continue
-            raw_title = html.unescape(re.sub(r'<[^>]+>', '', str(item.get('title', '')))).lower()
-            score = 0
-            if t_hint and t_hint in raw_title:
-                score += 2
-            if a_hint and a_hint in raw_title:
-                score += 1
-            if any(w in raw_title for w in ('伴奏', 'ktv', '翻唱', '教学', 'cover')):
-                score -= 2
-            if score > best_score:
-                best_score = score
-                best_item = item
-        if not best_item or (t_hint and best_score <= 0):
-            return None
-        chosen = best_item
-
-        bvid = str(chosen.get('bvid') or '').strip()
-        if not re.fullmatch(r'BV[0-9A-Za-z]{8,16}', bvid):
-            return None
-        vurl = f'https://api.bilibili.com/x/web-interface/view?bvid={bvid}'
-        with opener.open(vurl, timeout=4) as vr:
-            vdata = json.loads(_read_http_bytes(vr).decode('utf-8', errors='replace'))
-        raw_cid = (vdata.get('data') or {}).get('cid')
-        if isinstance(raw_cid, bool):
-            return None
-        cid = int(raw_cid)
-        if cid <= 0:
-            return None
-        dur = int((vdata.get('data') or {}).get('duration') or 240)
-
-        purl = f'https://api.bilibili.com/x/player/playurl?bvid={bvid}&cid={cid}&fnval=16'
-        with opener.open(purl, timeout=4) as pr:
-            pdata = json.loads(_read_http_bytes(pr).decode('utf-8', errors='replace'))
-        dash_dur = int(((pdata.get('data') or {}).get('dash') or {}).get('duration') or 0)
-        if 30 <= dash_dur <= 900:
-            dur = dash_dur
-        audios = pdata.get('data', {}).get('dash', {}).get('audio', [])
-        if not audios:
-            return None
-        best = sorted((a for a in audios if isinstance(a, dict)), key=lambda x: x.get('bandwidth', 0), reverse=True)
-        if not best:
-            return None
-        best = best[0]
-        cand_urls = [
-            *(best.get('backupUrl') if isinstance(best.get('backupUrl'), list) else []),
-            *(best.get('backup_url') if isinstance(best.get('backup_url'), list) else []),
-            best.get('baseUrl'),
-            best.get('base_url'),
-        ]
-        stream_url = next(
-            (u.strip() for u in cand_urls if isinstance(u, str) and _is_safe_stream_url(u.strip())),
-            '',
-        )
-        if not stream_url:
-            return None
-        bw_kbps = best.get('bandwidth', 192000) // 1000
-        return {
-            'url': stream_url,
-            'quality': f'Hi-Res ({bw_kbps}kbps)',
-            'source': 'QQ音乐·Hi-Res音源',
-            'headers': {'User-Agent': UA, 'Referer': 'https://www.bilibili.com/'},
-            'duration': dur,
-            '_url_ts': time.monotonic(),
-        }
-    except urllib.error.HTTPError as he:
-        he.close()
-        if he.code in (403, 412):
-            with _BILI_CJ_LOCK:
-                _BILI_CJ = None
-                _BILI_CJ_TS = 0.0
-        log.warning('Fallback audio error: %s', he)
-        return None
-    except Exception as e:
-        log.warning('Fallback audio error: %s', e)
-        return None
-
-
-def qq_search(query: str, limit: int = 25, page: int = 1) -> list:
-    if isinstance(query, (int, float)) and not isinstance(query, bool):
-        query = str(query)
-    elif not isinstance(query, str):
-        query = ''
-    lim = max(1, min(60, int(limit)))
-    pg = max(1, min(50, int(page)))
-    req_body = {
-        'method': 'DoSearchForQQMusicDesktop',
-        'module': 'music.search.SearchCgiService',
-        'param': {
-            'grp': 1,
-            'num_per_page': lim,
-            'page_num': pg,
-            'query': query,
-            'search_type': 0,
-        },
-    }
-
-    def _call_search(use_cookies: bool):
-        raw_uin = str(load_config().get('uin') or '0').strip() if use_cookies else '0'
-        uin_val = int(raw_uin) if (raw_uin.isascii() and raw_uin.isdigit()) else 0
-        payload = {'comm': {'ct': 19, 'cv': 1859, 'uin': uin_val}, 'req': req_body}
-        hdrs = _qq_headers() if use_cookies else {
-            'User-Agent': UA,
-            'Referer': 'https://y.qq.com/',
-            'Content-Type': 'application/json',
-        }
-        r_obj = urllib.request.Request(
-            'https://u.y.qq.com/cgi-bin/musicu.fcg',
-            data=json.dumps(payload).encode('utf-8'),
-            headers=hdrs,
-        )
-        with _safe_urlopen(r_obj, timeout=5) as r:
-            data = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-        r_node = data.get('req') or {}
-        r_code = _musicu_code(data, r_node, 0)
-        body = (r_node.get('data') or {}).get('body') or {}
-        song_box = body.get('song') or {}
-        meta = (r_node.get('data') or {}).get('meta') or {}
-        songs = song_box.get('list') or []
-        total_num = int(meta.get('sum') or song_box.get('totalnum') or 0)
-        next_pg = int(meta.get('nextpage') or 0)
-        return r_code, songs, (next_pg > 0 or total_num > pg * lim or len(songs) >= lim)
-
-    def _call_shc_fallback():
-        fb_url = (
-            'https://shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp'
-            f'?format=json&inCharset=utf8&outCharset=utf-8&n={lim}&p={pg}&w='
-            + urllib.parse.quote(query, safe='')
-        )
-        r_fb = urllib.request.Request(fb_url, headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/'})
-        with _safe_urlopen(r_fb, timeout=5) as r:
-            fb_data = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-        if fb_data.get('code', 0) != 0:
-            return []
-        return (((fb_data.get('data') or {}).get('song') or {}).get('list')) or []
-
-    try:
-        cfg = load_config()
-        has_ck = bool(cfg.get('cookies_str') or cfg.get('qm_keyst'))
-        code, songs, more_hint = _call_search(has_ck)
-        if has_ck and (code != 0 or not songs):
-            if code in (1000, 2001) and _refresh_musickey_from_cookies():
-                code, songs, more_hint = _call_search(True)
-            if code != 0 or not songs:
-                code, songs, more_hint = _call_search(False)
-        if code != 0 or not songs:
-            songs = _call_shc_fallback()
-            more_hint = len(songs) >= lim
-        dq = _default_quality_label(cfg)
-        out = [_format_qq_song(s, default_q=dq) for s in songs if isinstance(s, dict) and (s.get('mid') or s.get('songmid'))]
-        hm_key = (query, lim, pg)
-        with _SEARCH_HM_LOCK:
-            if len(_SEARCH_HAS_MORE) >= 64 and hm_key not in _SEARCH_HAS_MORE:
-                _SEARCH_HAS_MORE.pop(next(iter(_SEARCH_HAS_MORE)), None)
-            _SEARCH_HAS_MORE[hm_key] = bool(more_hint and out)
-        return out
-    except Exception as e:
-        log.warning('qq_search error: %s', e)
-        return []
-
-
 _SEARCH_HAS_MORE = {}
 _SEARCH_HM_LOCK = threading.Lock()
-_SMARTBOX_CACHE = {}
-_SMARTBOX_LOCK = threading.Lock()
-
-
-def _clean_smartbox_query(raw) -> str:
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        raw = str(raw)
-    elif not isinstance(raw, str):
-        return ''
-    return re.sub(r'[\x00-\x1f\x7f]+', '', raw).strip()[:48]
-
-
-def _get_cached_smartbox(q: str):
-    if not q:
-        return {'ok': True, 'words': [], 'items': []}
-    now = time.monotonic()
-    with _SMARTBOX_LOCK:
-        hit = _SMARTBOX_CACHE.get(q)
-        if hit and (now - hit[0]) < 180.0:
-            return hit[1]
-    return None
-
-
-def qq_smartbox(query: str) -> dict:
-    q = _clean_smartbox_query(query)
-    cached = _get_cached_smartbox(q)
-    if cached is not None:
-        return cached
-    url = (
-        'https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg'
-        '?is_xml=0&format=json&key=' + urllib.parse.quote(q, safe='')
-        + '&g_tk=5381&loginUin=0&hostUin=0&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=0'
-    )
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/'})
-    words = []
-    seen_words = set()
-    items = []
-    seen_items = set()
-
-    def _add_word(w: str):
-        w = html.unescape(str(w or '')).strip()
-        w_base = re.sub(r'\s*[\(（][^\)）]{1,24}[\)）]\s*$', '', w).strip() or w
-        for cand in (w_base, w):
-            if 1 <= len(cand) <= 24 and cand not in seen_words and len(words) < 12:
-                seen_words.add(cand)
-                words.append(cand)
-
-    try:
-        with _safe_urlopen(req, timeout=2.5) as r:
-            data = (json.loads(_read_http_bytes(r).decode('utf-8', errors='replace')).get('data') or {})
-        for sg in ((data.get('singer') or {}).get('itemlist') or [])[:4]:
-            if not isinstance(sg, dict):
-                continue
-            name = html.unescape(str(sg.get('name') or '')).strip()[:80]
-            if not name:
-                continue
-            _add_word(name)
-            ik = f'singer:{name}'
-            if ik not in seen_items and len(items) < 8:
-                seen_items.add(ik)
-                items.append({'type': 'singer', 'title': name, 'sub': '歌手', 'query': name})
-        for so in ((data.get('song') or {}).get('itemlist') or [])[:8]:
-            if not isinstance(so, dict):
-                continue
-            name = html.unescape(str(so.get('name') or '')).strip()[:100]
-            singer = html.unescape(str(so.get('singer') or '')).strip()[:80]
-            if not name:
-                continue
-            _add_word(name)
-            if singer and '/' not in singer:
-                _add_word(singer)
-            ik = f'song:{name}:{singer}'
-            if ik not in seen_items and len(items) < 8:
-                seen_items.add(ik)
-                q_str = f'{name} {singer}'.strip()[:120]
-                items.append({'type': 'song', 'title': name, 'sub': singer or '单曲', 'query': q_str})
-        res = {'ok': True, 'words': words, 'items': items}
-        with _SMARTBOX_LOCK:
-            if len(_SMARTBOX_CACHE) >= 96:
-                _SMARTBOX_CACHE.pop(next(iter(_SMARTBOX_CACHE)), None)
-            _SMARTBOX_CACHE[q] = (time.monotonic(), res)
-        return res
-    except Exception as e:
-        log.debug('qq_smartbox error: %s', e)
-        return {'ok': True, 'words': [], 'items': []}
-
-
-def qq_toplist(top_id: int = 26, limit: int = 40) -> list:
-    req_1 = {
-        'module': 'musicToplist.ToplistInfoServer',
-        'method': 'GetDetail',
-        'param': {'topId': int(top_id), 'offset': 0, 'num': limit, 'period': ''},
-    }
-    try:
-        cfg = load_config()
-        has_ck = bool(cfg.get('cookies_str') or cfg.get('qm_keyst'))
-        payload = {'comm': _qq_comm(), 'req_1': req_1}
-        req = urllib.request.Request(
-            'https://u.y.qq.com/cgi-bin/musicu.fcg',
-            data=json.dumps(payload).encode('utf-8'),
-            headers=_qq_headers(),
-        )
-        with _safe_urlopen(req, timeout=6) as r:
-            data = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-        r1 = data.get('req_1') or {}
-        r1_code = _musicu_code(data, r1, 0)
-        songs = (r1.get('data') or {}).get('songInfoList') or []
-        if has_ck and (r1_code != 0 or not songs):
-            if r1_code in (1000, 2001) and _refresh_musickey_from_cookies():
-                req_retry = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps({'comm': _qq_comm(), 'req_1': req_1}).encode('utf-8'),
-                    headers=_qq_headers(),
-                )
-                with _safe_urlopen(req_retry, timeout=6) as rr:
-                    dr = json.loads(_read_http_bytes(rr).decode('utf-8', errors='replace'))
-                rr1 = dr.get('req_1') or {}
-                r1_code = rr1.get('code') if 'code' in rr1 else dr.get('code', 0)
-                songs = (rr1.get('data') or {}).get('songInfoList') or songs
-            if r1_code != 0 or not songs:
-                req_anon = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps({'comm': {'ct': 24, 'cv': 0}, 'req_1': req_1}).encode('utf-8'),
-                    headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json'},
-                )
-                with _safe_urlopen(req_anon, timeout=6) as r2:
-                    d2 = json.loads(_read_http_bytes(r2).decode('utf-8', errors='replace'))
-                songs = ((d2.get('req_1') or {}).get('data') or {}).get('songInfoList') or songs
-        dq = _default_quality_label(cfg)
-        return [_format_qq_song(s, default_q=dq) for s in songs if s.get('mid')]
-    except Exception as e:
-        log.warning('qq_toplist error: %s', e)
-        return []
-
-
 _LYRIC_CACHE = {}
 _LYRIC_LOCK = threading.Lock()
 
 
+def _record_search_has_more(q: str, limit: int, page: int, has_more: bool):
+    hm_key = (q if isinstance(q, str) else '', int(limit), int(page))
+    with _SEARCH_HM_LOCK:
+        if len(_SEARCH_HAS_MORE) >= 64 and hm_key not in _SEARCH_HAS_MORE:
+            _SEARCH_HAS_MORE.pop(next(iter(_SEARCH_HAS_MORE)), None)
+        _SEARCH_HAS_MORE[hm_key] = bool(has_more)
+
+
+_qishui.configure_hooks(
+    load_config_fn=load_config,
+    save_config_fn=save_config,
+    search_has_more_cb=_record_search_has_more,
+)
+
+
+def _default_quality_label(cfg: dict = None) -> str:
+    return _qishui._default_quality_label(cfg)
+
+
+def qq_qr_create(mode: str = 'douyin') -> dict:
+    return _qishui.qishui_qr_create(mode)
+
+
+def qq_qr_check(qrsig: str, mode: str = 'douyin') -> dict:
+    return _qishui.qishui_qr_check(qrsig, mode)
+
+
+def qq_bind_uin(raw_input: str) -> dict:
+    return _qishui.qishui_bind_account(raw_input)
+
+
+def qq_logout() -> dict:
+    return _qishui.qishui_logout()
+
+
+def resolve_qq_vkey(mid: str, media_mid: str = '', _retried_refresh: bool = False, _anon: bool = False) -> dict:
+    return _qishui.resolve_qishui_stream(mid, media_mid)
+
+
+def resolve_hires_fallback(query: str, title_hint: str = '', artist_hint: str = '') -> dict:
+    """汽水音乐流解析兜底：当直接 track_id 未拿到流时，尝试重新搜索同名曲目并解析。"""
+    q = str(query or '').strip()
+    if not q:
+        return {}
+    try:
+        cands = _qishui.qishui_search(q, limit=5, page=1)
+        for cand in cands:
+            tid = cand.get('mid')
+            if not tid:
+                continue
+            res = _qishui.resolve_qishui_stream(tid)
+            if res and res.get('url'):
+                return res
+    except Exception as e:
+        log.debug('qishui fallback resolve error: %s', e)
+    return {}
+
+
+def qq_search(query: str, limit: int = 25, page: int = 1) -> list:
+    return _qishui.qishui_search(query, limit=limit, page=page)
+
+
+def _clean_smartbox_query(q: str) -> str:
+    return re.sub(r'\s+', ' ', str(q or '')).strip()[:40]
+
+
+def _get_cached_smartbox(q: str):
+    if not q:
+        return {'ok': True, 'songs': [], 'singers': []}
+    return None
+
+
+def qq_smartbox(query: str) -> dict:
+    return _qishui.qishui_smartbox(query)
+
+
+def qq_toplist(top_id: int = 26, limit: int = 40) -> list:
+    return _qishui.qishui_toplist(top_id, limit=limit)
+
+
 def qq_lyric(mid: str) -> list:
-    """Fetch and parse LRC synchronized lyrics from QQ Music."""
-    if not isinstance(mid, str) or not mid.strip():
+    if not mid:
         return []
-    mid = mid.strip()
     with _LYRIC_LOCK:
         cached = _LYRIC_CACHE.get(mid)
     if cached is not None:
         return list(cached)
-    q_mid = urllib.parse.quote(mid, safe='')
-    url = f'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid={q_mid}&format=json&nobase64=1'
-    cfg_l = load_config()
-    has_ck_l = bool((cfg_l.get('cookies_str') or cfg_l.get('qm_keyst') or '').strip())
-
-    def _parse_lrc_data(d: dict) -> list:
-        raw = html.unescape(str(d.get('lyric') or '')).replace('\r\n', '\n').replace('\r', '\n')
-        parsed = []
-        for line in raw.splitlines():
-            s = line.strip()
-            tags = re.findall(r'\[(\d+):(\d+(?:[.:]\d+)?)\]', s)
-            if not tags:
-                continue
-            txt = re.sub(r'^(?:\[\d+:\d+(?:[.:]\d+)?\])+', '', s).strip()
-            if txt and not txt.startswith('offset:'):
-                for mm, ss in tags:
-                    parsed.append({'time': round(int(mm) * 60 + float(ss.replace(':', '.')), 2), 'text': txt})
-        parsed.sort(key=lambda x: x['time'])
-        return parsed
-
-    try:
-        req = urllib.request.Request(url, headers=_qq_headers())
-        with _safe_urlopen(req, timeout=4) as r:
-            data = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-        lines = _parse_lrc_data(data)
-        if not lines and has_ck_l and data.get('retcode', data.get('code')) in (1000, 2001):
-            req_anon = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/'})
-            with _safe_urlopen(req_anon, timeout=4) as r2:
-                data2 = json.loads(_read_http_bytes(r2).decode('utf-8', errors='replace'))
-            lines2 = _parse_lrc_data(data2)
-            if lines2 or data2.get('retcode', data2.get('code')) == 0:
-                data, lines = data2, lines2
-        # 2026-11-07 Claude: cache only real answers. An error reply (QQ fails now and then; a bad mid
-        # gives retcode 1101) has no lyric and must not pin "no lyrics" on the song until a restart.
-        if lines or data.get('retcode', data.get('code')) == 0:
-            with _LYRIC_LOCK:
-                if len(_LYRIC_CACHE) >= 64:
-                    _LYRIC_CACHE.pop(next(iter(_LYRIC_CACHE)), None)
-                _LYRIC_CACHE[mid] = list(lines)
-        return lines
-    except Exception as e:
-        log.warning('qq_lyric error: %s', e)
-        return []
+    lines = _qishui.qishui_lyric(mid)
+    if lines:
+        with _LYRIC_LOCK:
+            if len(_LYRIC_CACHE) >= 64:
+                _LYRIC_CACHE.pop(next(iter(_LYRIC_CACHE)), None)
+            _LYRIC_CACHE[mid] = list(lines)
+    return lines
 
 
 def _ambient_file_for(preset: str):
@@ -2415,341 +1204,19 @@ _LOCAL_ALL_LOCK = threading.Lock()
 
 
 def qq_user_playlists(force: bool = False) -> list:
-    cfg = load_config()
-    uin = str(cfg.get('uin') or '').strip()
-    if not uin or not (uin.isascii() and uin.isdigit()):
-        return []
-    use_ram_cache = (not force and _safe_urlopen is _ORIG_SAFE_URLOPEN and urllib.request.urlopen is _ORIG_URLOPEN)
-    pls_key = (uin, str(cfg.get('qm_keyst') or '')[:16], _DIR201_GEN)
-    if use_ram_cache:
-        with _USER_PLS_LOCK:
-            if (
-                _USER_PLS_CACHE['key'] == pls_key
-                and _USER_PLS_CACHE['val'] is not None
-                and (time.monotonic() - _USER_PLS_CACHE['ts']) < _USER_PLS_CACHE.get('ttl', 180.0)
-            ):
-                return list(_USER_PLS_CACHE['val'])
-    fav_out = []
-    created_out = []
-    created_ok = [False]
-    created_http_ok = [False]
-    dir201_http_ok = False
-    created_lock = threading.Lock()
-    has_ck = bool((cfg.get('cookies_str') or cfg.get('qm_keyst') or '').strip())
-
-    def _fetch_created(use_cookies: bool = True):
-        # 2. Fetch user-created playlists via fcg_user_created_diss
-        try:
-            url2 = f'https://c.y.qq.com/rsc/fcgi-bin/fcg_user_created_diss?hostuin={uin}&sin=0&size=40&r={int(time.time())}&format=json&utf8=1'
-            hdrs = _qq_headers() if use_cookies else {'User-Agent': UA}
-            hdrs['Referer'] = 'https://y.qq.com/portal/profile.html'
-            req2 = urllib.request.Request(url2, headers=hdrs)
-            with _safe_urlopen(req2, timeout=5) as r2:
-                j2 = json.loads(_read_http_bytes(r2).decode('utf-8', errors='replace'))
-                d2 = j2.get('data') or {}
-                ok_code = j2.get('code', j2.get('retcode', 0)) == 0 and ('disslist' in d2 or j2.get('code', 0) == 0)
-                batch = []
-                for item in d2.get('disslist') or []:
-                    tid = item.get('tid')
-                    cnt = int(item.get('song_cnt') or 0)
-                    name = (item.get('diss_name') or '').strip()
-                    if not tid or cnt <= 0 or name in ('我喜欢', '默认收藏', 'QZone背景音乐'):
-                        continue
-                    batch.append({
-                        'id': str(tid),
-                        'dissid': str(tid),
-                        'name': f'🎵 {name}',
-                        'count': cnt,
-                        'cover': item.get('diss_cover') or '',
-                    })
-                with created_lock:
-                    created_http_ok[0] = True
-                    if ok_code:
-                        created_ok[0] = True
-                    if batch and not created_out:
-                        created_out.extend(batch)
-        except Exception as e:
-            log.warning('qq_user_playlists created_diss error: %s', e)
-
-    t_created = threading.Thread(target=_fetch_created, args=(has_ck,), daemon=True)
-    t_created.start()
-
-    # 1. Fetch "我喜欢" (dirid=201) via music.srfDissInfo.aiDissInfo
-    global _DIR201_CACHE
-    with _DIR201_LOCK:
-        d201_gen = _DIR201_GEN
-    refreshed_ck = False
-    try:
-        req_body = {
-            'module': 'music.srfDissInfo.aiDissInfo',
-            'method': 'uniform_get_Dissinfo',
-            'param': {'dirid': 201, 'hostUin': int(uin), 'sin': 0, 'size': 160, 'orderlist': 1},
-        }
-
-        def _req_dir201(use_ck: bool):
-            comm = _qq_comm() if use_ck else {'ct': 24, 'cv': 0, 'uin': uin, 'format': 'json'}
-            hdrs = _qq_headers() if use_ck else {'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json'}
-            req1 = urllib.request.Request(
-                'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                data=json.dumps({'comm': comm, 'req': req_body}).encode('utf-8'),
-                headers=hdrs,
-            )
-            with _safe_urlopen(req1, timeout=5) as r1:
-                j1 = json.loads(_read_http_bytes(r1).decode('utf-8', errors='replace'))
-            rn = j1.get('req') or {}
-            rc = _musicu_code(j1, rn, 0)
-            return rc, (rn.get('data') or {})
-
-        r_code, d1 = _req_dir201(has_ck)
-        dir201_http_ok = True
-        if has_ck and r_code in (1000, 2001) and _refresh_musickey_from_cookies():
-            refreshed_ck = True
-            cfg = load_config()
-            r_code, d1 = _req_dir201(True)
-        if has_ck and r_code != 0:
-            r_code, d1 = _req_dir201(False)
-
-        if r_code == 0 and d1:
-            dirinfo = d1.get('dirinfo') or {}
-            songnum = dirinfo.get('songnum') or d1.get('total_song_num') or 0
-            diss_id = dirinfo.get('id') or 'dir_201'
-            dq = _default_quality_label(cfg)
-            songs = d1.get('songlist') or []
-            with _DIR201_LOCK:
-                if _DIR201_GEN == d201_gen:
-                    _DIR201_CACHE = (uin, dq, time.monotonic(), [_format_qq_song(s, default_q=dq) for s in songs[:160] if s.get('mid')])
-            fav_out.append({
-                'id': 'dir_201',
-                'dissid': str(diss_id),
-                'name': '❤️ 我喜欢',
-                'count': int(songnum),
-                'cover': dirinfo.get('picurl') or 'https://y.gtimg.cn/mediastyle/y/img/cover_love_300.jpg',
-            })
-    except Exception as e:
-        log.warning('Failed to fetch dirid=201: %s', e)
-
-    t_created.join(timeout=6.0)
-    with created_lock:
-        ok1 = created_ok[0]
-    if not ok1 and refreshed_ck:
-        _fetch_created(True)
-        with created_lock:
-            ok1 = created_ok[0]
-    if not ok1 and has_ck:
-        _fetch_created(False)
-    with created_lock:
-        res_pls = fav_out + list(created_out)
-        http_ok_any = dir201_http_ok or created_http_ok[0]
-    if refreshed_ck:
-        pls_key = (uin, str(cfg.get('qm_keyst') or '')[:16], _DIR201_GEN)
-    if use_ram_cache and (res_pls or http_ok_any):
-        with _USER_PLS_LOCK:
-            _USER_PLS_CACHE['key'] = pls_key
-            _USER_PLS_CACHE['ts'] = time.monotonic()
-            _USER_PLS_CACHE['ttl'] = 180.0 if res_pls else 60.0
-            _USER_PLS_CACHE['val'] = list(res_pls)
-    return res_pls
-
-
-# ---- 2026-11-12 (Claude): 我喜欢 (dirid 201) for the playing song ----------------------------------------------------
-_SONG_ID_CACHE = {}   # mid -> (numeric song id, song type); playlist writes take the numeric id
-_SONG_ID_LOCK = threading.Lock()
-
-
-def _qq_client_comm(cfg: dict = None) -> dict:
-    """The comm the QQ Music client sends: playlist writes refuse the web-style one (code 80105)."""
-    cfg = cfg or load_config()
-    return {'ct': '11', 'cv': '13020508', 'v': '13020508', 'tmeAppID': 'qqmusic', 'format': 'json',
-            'inCharset': 'utf-8', 'outCharset': 'utf-8', 'qq': str(cfg.get('uin') or ''),
-            'authst': str(cfg.get('qm_keyst') or ''), 'tmeLoginType': '1' if _is_wx_login(cfg) else '2'}
-
-
-def _musicu_code(j: dict, rq: dict, default=0):
-    top = j.get('code') if isinstance(j, dict) else None
-    sub = rq.get('code') if isinstance(rq, dict) and 'code' in rq else None
-    if top in (1000, 2001):
-        return top
-    if sub is None:
-        return default if top is None else top
-    if sub == 0 and top not in (None, 0):
-        return top
-    return sub
-
-
-def _qq_musicu_one(comm: dict, req: dict, timeout: float = 8) -> tuple:
-    """One musicu.fcg call: (code, data)."""
-    body = json.dumps({'comm': comm, 'req_1': req}).encode('utf-8')
-    use_cookies = bool(isinstance(comm, dict) and any(k in comm for k in ('authst', 'qq', 'uin')))
-    hdrs = _qq_headers() if use_cookies else {
-        'User-Agent': UA,
-        'Referer': 'https://y.qq.com/',
-        'Origin': 'https://y.qq.com',
-        'Content-Type': 'application/json',
-    }
-    r = urllib.request.Request('https://u.y.qq.com/cgi-bin/musicu.fcg', data=body, headers=hdrs)
-    with _safe_urlopen(r, timeout=timeout) as resp:
-        j = json.loads(_read_http_bytes(resp).decode('utf-8', errors='replace'))
-    rq = j.get('req_1') if isinstance(j.get('req_1'), dict) else {}
-    return _musicu_code(j, rq, None), (rq.get('data') if isinstance(rq.get('data'), dict) else {})
-
-
-def qq_song_id(mid: str) -> tuple:
-    """(numeric id, type) of a QQ song, or (None, None)."""
-    with _SONG_ID_LOCK:
-        hit = _SONG_ID_CACHE.get(mid)
-    if hit:
-        return hit
-    try:
-        code, d = _qq_musicu_one({'ct': 24, 'cv': 0, 'format': 'json'},
-                                 {'module': 'music.pf_song_detail_svr', 'method': 'get_song_detail_yqq', 'param': {'song_mid': mid}})
-    except Exception as e:   # noqa: BLE001
-        log.warning('song id lookup failed: %s', type(e).__name__)
-        return None, None
-    ti = d.get('track_info') if isinstance(d.get('track_info'), dict) else {}
-    sid, stype = ti.get('id'), ti.get('type')
-    if code != 0 or type(sid) is not int or sid <= 0:
-        return None, None
-    res = (sid, stype if type(stype) is int else 0)
-    with _SONG_ID_LOCK:
-        if len(_SONG_ID_CACHE) > 500:
-            _SONG_ID_CACHE.clear()
-        _SONG_ID_CACHE[mid] = res
-    return res
+    return _qishui.qishui_user_playlists(force=force)
 
 
 def qq_fav_state(mid: str):
-    """True / False: is the song in 我喜欢; None when it cannot be told (no login, network)."""
-    cfg = load_config()
-    if not cfg.get('uin') or not cfg.get('qm_keyst'):
-        return None
-    req = {'module': 'music.musicasset.SongFavRead', 'method': 'IsSongFanByMid', 'param': {'v_songMid': [mid]}}
-    try:
-        code, d = _qq_musicu_one(_qq_client_comm(cfg), req, 6)
-        if code in (1000, 2001) and _refresh_musickey_from_cookies():
-            code, d = _qq_musicu_one(_qq_client_comm(), req, 6)
-    except Exception as e:   # noqa: BLE001
-        log.warning('我喜欢 state failed: %s', type(e).__name__)
-        return None
-    fan = d.get('m_fan') if isinstance(d.get('m_fan'), dict) else {}
-    return bool(fan.get(mid)) if code == 0 and mid in fan else None
+    return _qishui.qishui_fav_state(mid)
 
 
-def qq_fav_set(mid: str, on: bool) -> dict:
-    """Add the song to 我喜欢 (on) or take it out."""
-    global _DIR201_CACHE, _DIR201_GEN
-    cfg = load_config()
-    if not cfg.get('uin') or not cfg.get('qm_keyst'):
-        return {'ok': False, 'login': False, 'error': '还没有登录 QQ 音乐，请在「账号信息」里扫码登录'}
-    sid, stype = qq_song_id(mid)
-    if not sid:
-        return {'ok': False, 'error': '这首歌查不到编号，没法收藏'}
-    req = {'module': 'music.musicasset.PlaylistDetailWrite', 'method': 'AddSonglist' if on else 'DelSonglist',
-           'param': {'dirId': 201, 'v_songInfo': [{'songType': stype, 'songId': sid}]}}
-    try:
-        code, _ = _qq_musicu_one(_qq_client_comm(cfg), req)
-        if code in (1000, 2001) and _refresh_musickey_from_cookies():
-            code, _ = _qq_musicu_one(_qq_client_comm(), req)
-    except Exception as e:   # noqa: BLE001
-        log.warning('我喜欢 write failed: %s', type(e).__name__)
-        return {'ok': False, 'error': '连不上 QQ 音乐，请稍后再试'}
-    if code in (1000, 2001):
-        return {'ok': False, 'login': False, 'error': 'QQ 音乐登录过期了，请在「账号信息」里重新扫码登录'}
-    if code != 0:
-        log.warning('我喜欢 write refused: code %s', code)
-        return {'ok': False, 'error': f'QQ 音乐没有接受（{code}），请稍后再试'}
-    with _DIR201_LOCK:
-        _DIR201_CACHE = None
-        _DIR201_GEN += 1
-    log.info('我喜欢: %s %s', 'added' if on else 'removed', mid)
-    return {'ok': True, 'mid': mid, 'liked': bool(on), 'message': '已加入「我喜欢」' if on else '已从「我喜欢」移除'}
+def qq_fav_set(mid: str, on: bool, track_meta: dict = None) -> dict:
+    return _qishui.qishui_fav_set(mid, on, track_meta=track_meta)
 
 
 def qq_playlist_tracks(dissid: str, limit: int = 160) -> list:
-    global _DIR201_CACHE
-    cfg = load_config()
-    uin = str(cfg.get('uin') or '0').strip()
-    dissid_str = str(dissid or '').strip()
-    has_ck = bool((cfg.get('cookies_str') or cfg.get('qm_keyst') or '').strip())
-
-    # 1. If "我喜欢" (dir_201), fetch via uniform_get_Dissinfo dirid=201
-    if dissid_str == 'dir_201' and uin.isascii() and uin.isdigit():
-        dq = _default_quality_label(cfg)
-        with _DIR201_LOCK:
-            c201 = _DIR201_CACHE
-            d201_gen = _DIR201_GEN
-        if c201 and c201[0] == uin and c201[1] == dq and (time.monotonic() - c201[2]) < 20.0 and limit <= 160:
-            return list(c201[3][:limit])
-        try:
-            req_body = {
-                'module': 'music.srfDissInfo.aiDissInfo',
-                'method': 'uniform_get_Dissinfo',
-                'param': {'dirid': 201, 'hostUin': int(uin), 'sin': 0, 'size': limit, 'orderlist': 1},
-            }
-
-            def _req_tracks201(use_ck: bool):
-                comm = _qq_comm() if use_ck else {'ct': 24, 'cv': 0, 'uin': uin, 'format': 'json'}
-                hdrs = _qq_headers() if use_ck else {'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json'}
-                req1 = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps({'comm': comm, 'req': req_body}).encode('utf-8'),
-                    headers=hdrs,
-                )
-                with _safe_urlopen(req1, timeout=6) as r1:
-                    j1 = json.loads(_read_http_bytes(r1).decode('utf-8', errors='replace'))
-                rn = j1.get('req') or {}
-                rc = _musicu_code(j1, rn, 0)
-                return rc, (rn.get('data') or {})
-
-            r_code, d1 = _req_tracks201(has_ck)
-            if has_ck and r_code in (1000, 2001) and _refresh_musickey_from_cookies():
-                cfg = load_config()
-                r_code, d1 = _req_tracks201(True)
-            if has_ck and r_code != 0:
-                r_code, d1 = _req_tracks201(False)
-            if r_code == 0 and d1:
-                songs = d1.get('songlist') or []
-                dq = _default_quality_label(cfg)
-                out = [_format_qq_song(s, default_q=dq) for s in songs[:limit] if s.get('mid')]
-                if limit >= 160:
-                    with _DIR201_LOCK:
-                        if _DIR201_GEN == d201_gen:
-                            _DIR201_CACHE = (uin, dq, time.monotonic(), list(out[:160]))
-                return out
-            return []
-        except Exception as e:
-            log.warning('qq_playlist_tracks dir_201 error: %s', e)
-            return []
-
-    # 2. Normal playlist dissid
-    if not dissid_str:
-        return []
-    q_dissid = urllib.parse.quote(dissid_str, safe='')
-    q_uin = urllib.parse.quote(uin if (uin.isascii() and uin.isdigit()) else '0', safe='')
-    url = (
-        f'https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg'
-        f'?type=1&json=1&utf8=1&onlysong=0&new_format=1&disstid={q_dissid}&loginUin={q_uin}&format=json'
-    )
-
-    def _req_diss(use_ck: bool):
-        hdrs = _qq_headers() if use_ck else {'User-Agent': UA, 'Referer': 'https://y.qq.com/'}
-        with _safe_urlopen(urllib.request.Request(url, headers=hdrs), timeout=6) as r:
-            return json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-
-    try:
-        data = _req_diss(has_ck)
-        if has_ck and data.get('code') in (1000, 2001) and _refresh_musickey_from_cookies():
-            cfg = load_config()
-            data = _req_diss(True)
-        if has_ck and not (data.get('cdlist') or []):
-            data = _req_diss(False)
-        cdlist = data.get('cdlist') or []
-        if cdlist:
-            songs = cdlist[0].get('songlist') or []
-            dq = _default_quality_label(cfg)
-            return [_format_qq_song(s, default_q=dq) for s in songs[:limit] if s.get('mid')]
-    except Exception as e:
-        log.warning('qq_playlist_tracks error: %s', e)
-    return []
+    return _qishui.qishui_playlist_tracks(dissid, limit=limit)
 
 
 def local_lib_sig() -> str:
@@ -3576,56 +2043,7 @@ def _prewarm_live_radio_hosts():
 
 
 def qq_album_tracks(albummid: str, limit: int = 60) -> list:
-    if not albummid:
-        return []
-    req_0 = {
-        'module': 'music.musichallAlbum.AlbumSongList',
-        'method': 'GetAlbumSongList',
-        'param': {'albumMid': str(albummid), 'begin': 0, 'num': int(limit), 'order': 2},
-    }
-    try:
-        cfg = load_config()
-        has_ck = bool(cfg.get('cookies_str') or cfg.get('qm_keyst'))
-        req = urllib.request.Request(
-            'https://u.y.qq.com/cgi-bin/musicu.fcg',
-            data=json.dumps({'comm': _qq_comm(), 'req_0': req_0}).encode('utf-8'),
-            headers=_qq_headers(),
-        )
-        with _safe_urlopen(req, timeout=6) as r:
-            d = json.loads(_read_http_bytes(r).decode('utf-8', errors='replace'))
-        r0 = d.get('req_0') or {}
-        r0_code = _musicu_code(d, r0, 0)
-        raw = (r0.get('data') or {}).get('songList') or []
-        if has_ck and (r0_code != 0 or not raw):
-            if r0_code in (1000, 2001) and _refresh_musickey_from_cookies():
-                req_retry = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps({'comm': _qq_comm(), 'req_0': req_0}).encode('utf-8'),
-                    headers=_qq_headers(),
-                )
-                with _safe_urlopen(req_retry, timeout=6) as rr:
-                    dr = json.loads(_read_http_bytes(rr).decode('utf-8', errors='replace'))
-                rr0 = dr.get('req_0') or {}
-                r0_code = rr0.get('code') if 'code' in rr0 else dr.get('code', 0)
-                raw = (rr0.get('data') or {}).get('songList') or raw
-            if r0_code != 0 or not raw:
-                req_anon = urllib.request.Request(
-                    'https://u.y.qq.com/cgi-bin/musicu.fcg',
-                    data=json.dumps({'comm': {'ct': 24, 'cv': 0}, 'req_0': req_0}).encode('utf-8'),
-                    headers={'User-Agent': UA, 'Referer': 'https://y.qq.com/', 'Content-Type': 'application/json'},
-                )
-                with _safe_urlopen(req_anon, timeout=6) as r2:
-                    d2 = json.loads(_read_http_bytes(r2).decode('utf-8', errors='replace'))
-                raw = ((d2.get('req_0') or {}).get('data') or {}).get('songList') or raw
-        default_q = _default_quality_label(cfg)
-        return [
-            _format_qq_song(x.get('songInfo') or x, default_q=default_q)
-            for x in raw
-            if isinstance(x, dict) and ((x.get('songInfo') or x).get('mid') or (x.get('songInfo') or x).get('songmid'))
-        ]
-    except Exception as e:
-        log.warning('qq_album_tracks(%r) failed: %s', albummid, e)
-        return []
+    return _qishui.qishui_playlist_tracks(albummid, limit=limit)
 
 
 RADIO_AUDIO_MODES = {
@@ -6083,7 +4501,7 @@ class QQMusicEngine:
                 'artist': t.get('artist', ''),
                 'album': t.get('album', ''),
                 'cover': t.get('cover', ''),
-                'source': t.get('source', 'QQ音乐'),
+                'source': t.get('source', '汽水音乐'),
                 'quality': (
                     (f"{t.get('quality') or 'AAC 高清'} · {RADIO_AUDIO_MODES[_get_radio_audio_mode(cfg)]}"
                      if _get_radio_audio_mode(cfg) != 'raw' else (t.get('quality') or 'AAC 高清'))
@@ -6106,6 +4524,8 @@ class QQMusicEngine:
             'quality_level': cfg.get('quality_level', 'lossless'),
             'radio_audio_mode': _get_radio_audio_mode(cfg),
             'max_cache_mb': cfg.get('max_cache_mb', 200),
+            'music_provider': 'qishui',
+            'qishui_api_base': _qishui.get_api_base(cfg),
         }
         if lyrics_snap is not None:
             resp['lyrics'] = lyrics_snap
@@ -6457,7 +4877,7 @@ class QQMusicEngine:
         for kw in ('单曲循环', '随机播放', '列表循环', '顺序播放'):
             q = q.replace(kw, '').strip()
         for p in (
-            '请帮我', '帮我', '用qq音乐', '用QQ音乐', '在QQ音乐',
+            '请帮我', '帮我', '用汽水音乐', '在汽水音乐', '用汽水', '用qq音乐', '用QQ音乐', '在QQ音乐',
             '切换为', '切换成', '切成', '设为', '设置成', '设置', '改成', '改为',
             '开启', '打开', '播放', '放一首', '放首', '来一首', '来首',
             '放点', '来点', '播点', '放个', '来个', '听点', '我想听', '听一下', '听听',
@@ -6593,7 +5013,7 @@ class QQMusicEngine:
 
         tracks = qq_search(q, limit=20)
         if not tracks:
-            return {'ok': False, 'error': f'未在 QQ 音乐找到「{q}」'}
+            return {'ok': False, 'error': f'未在汽水音乐找到「{q}」'}
         return self.play_tracks(tracks, 0)
 
     def seek(self, sec: float):
@@ -6674,7 +5094,7 @@ class QQMusicEngine:
                 self.open_ui_seq += 1
                 self._open_ui_mono = time.monotonic()
                 self._open_ui_tab = want_tab
-            msg = '已打开电台界面' if want_tab == 'radio' else ('已打开我喜欢歌单' if want_tab == 'fav' else '已打开QQ音乐界面')
+            msg = '已打开电台界面' if want_tab == 'radio' else ('已打开我喜欢歌单' if want_tab == 'fav' else '已打开汽水音乐界面')
             return {'ok': True, 'state': 'opened', 'tab': want_tab or 'mine', 'message': msg}
         if action in ('duck', 'unduck'):
             do_duck_flush = False
@@ -7191,6 +5611,9 @@ class QQMusicEngine:
                 '-protocol_whitelist', 'http,https,tcp,tls,crypto',
                 '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '3',
             ])
+            dec_key = str(track.get('decryption_key') or '').strip()
+            if re.fullmatch(r'[0-9a-fA-F]{32}', dec_key):
+                cmd.extend(['-decryption_key', dec_key.lower()])
         # High-precision conversion + radio broadcast/voice mastering to 48kHz float stereo pipeline.
         af_chain = _build_audio_filter(track)
         cmd.extend(['-i', url, '-vn', '-af', af_chain,
@@ -7938,9 +6361,11 @@ def make_app(ctrl_pool=None) -> web.Application:
     ui_html_cache = {'key': None, 'data': b'', 'etag': ''}
     ui_csp = (
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data: https://*.gtimg.cn http://*.gtimg.cn https://gtimg.cn "
-        "https://*.qq.com http://*.qq.com https://qq.com https://*.qlogo.cn http://*.qlogo.cn "
-        "https://*.qpic.cn http://*.qpic.cn; connect-src 'self'; "
+        "img-src 'self' data: https://*.byteimg.com http://*.byteimg.com "
+        "https://*.ibyteimg.com http://*.ibyteimg.com https://*.douyinpic.com http://*.douyinpic.com "
+        "https://*.pstatp.com http://*.pstatp.com https://*.douyin.com https://*.qishui.com "
+        "https://*.bytedance.com https://*.snssdk.com https://*.bytecdn.cn https://*.bytecdntp.com; "
+        "connect-src 'self'; "
         "frame-ancestors 'self' http://127.0.0.1:8090 http://localhost:8090 "
         "http://127.0.0.1:8095 http://localhost:8095"
     )
@@ -8052,7 +6477,10 @@ def make_app(ctrl_pool=None) -> web.Application:
         )
         return web.json_response(res)
 
-    _SAFE_COVER_RE = re.compile(r'^https?://(?:[a-z0-9-]+\.)*(?:gtimg\.cn|qq\.com|qlogo\.cn|qpic\.cn)/', re.I)
+    _SAFE_COVER_RE = re.compile(
+        r'^https?://(?:[a-z0-9-]+\.)*(?:byteimg\.com|ibyteimg\.com|douyinpic\.com|pstatp\.com|douyin\.com|qishui\.com|bytedance\.com|snssdk\.com|bytecdn\.cn|bytecdntp\.com)/',
+        re.I,
+    )
 
     def _safe_cover_url(u: str) -> str:
         if not isinstance(u, str) or not u:
@@ -8265,22 +6693,44 @@ def make_app(ctrl_pool=None) -> web.Application:
         return web.json_response({'ok': True, 'tracks': tracks})
 
     async def fav_api(req):
-        # 2026-11-12: 我喜欢 for one song. GET ?mid= -> {liked: true|false|null}; POST {mid, on}
+        # 汽水音乐「我喜欢」收藏：GET ?mid= -> {liked: true|false|null}; POST {mid, on}
         if req.method == 'GET':
             mid = str(req.query.get('mid') or '')
+            body = {}
         else:
             body = await _json_body(req)
             mid = str(body.get('mid') or '')
-        if not re.fullmatch(r'[0-9A-Za-z]{6,24}', mid):
-            return web.json_response({'ok': False, 'error': '不是 QQ 音乐的歌，没法收藏'}, status=400)
+        if not re.fullmatch(r'[0-9A-Za-z_-]{6,32}', mid):
+            return web.json_response({'ok': False, 'error': '不是汽水音乐的歌，没法收藏'}, status=400)
         loop = asyncio.get_running_loop()
         if req.method == 'GET':
             liked = await loop.run_in_executor(None, qq_fav_state, mid)
             return web.json_response({'ok': True, 'mid': mid, 'liked': liked})
         if not isinstance(body.get('on'), bool):
             return web.json_response({'ok': False, 'error': '要收藏还是取消没说清'}, status=400)
-        res = await loop.run_in_executor(None, qq_fav_set, mid, body['on'])
+        track_meta = None
+        cur = engine.current_track()
+        if isinstance(cur, dict) and str(cur.get('mid') or '') == mid:
+            track_meta = dict(cur)
+        elif isinstance(body.get('track'), dict):
+            track_meta = dict(body['track'])
+        res = await loop.run_in_executor(None, qq_fav_set, mid, body['on'], track_meta)
         return web.json_response(res)
+
+    async def qishui_config_api(req):
+        loop = asyncio.get_running_loop()
+        if req.method == 'GET':
+            res = await loop.run_in_executor(None, _qishui.get_qishui_config)
+            return web.json_response(res)
+        body = await _json_body(req)
+        res = await loop.run_in_executor(
+            None,
+            _qishui.set_qishui_config,
+            body.get('api_base'),
+            body.get('x_helios'),
+            body.get('x_medusa'),
+        )
+        return web.json_response(res, status=200 if res.get('ok') else 400)
 
     async def qr_create(req):
         body = await _json_body(req)
@@ -8561,6 +7011,8 @@ def make_app(ctrl_pool=None) -> web.Application:
     app.router.add_post('/api/music/qr/check', qr_check)
     app.router.add_post('/api/music/bind', bind_uin)
     app.router.add_post('/api/music/logout', logout)
+    app.router.add_get('/api/music/qishui_config', qishui_config_api)
+    app.router.add_post('/api/music/qishui_config', qishui_config_api)
     app.router.add_post('/api/music/quality', set_quality)
     app.router.add_get('/api/music/sleep', sleep_timer)
     app.router.add_post('/api/music/sleep', sleep_timer)

@@ -1672,7 +1672,7 @@ details.cfg-adv[open] > summary { color: var(--text); margin-bottom: 10px; }
 
           <div class="card" id="cfgQqCard">
             <div class="card-hd">
-              <h2>QQ 音乐大屏账号、音效与助眠叫醒</h2>
+              <h2>汽水音乐大屏账号、音效与助眠叫醒</h2>
               <span class="pill" id="qqStatePill"><i></i>检测中</span>
             </div>
             <div class="note" id="qqStateNote" style="margin-top:10px">正在读取大屏音乐服务状态…</div>
@@ -4495,13 +4495,13 @@ function renderSettings(j, keep) {
   $('btnQqLogout').hidden = !(qq.online && qq.logged_in);
   if (!qq.online) {
     qp.className = 'pill warn'; qp.innerHTML = '<i></i>服务未响应';
-    qn.textContent = '大屏 QQ 音乐服务暂时未响应，稍后点右上角刷新重试。';
+    qn.textContent = '大屏汽水音乐服务暂时未响应，稍后点右上角刷新重试。';
   } else if (qq.logged_in) {
     qp.className = 'pill ok'; qp.innerHTML = `<i></i>已登录${qq.vip ? ' · 绿钻 VIP' : ''}`;
-    qn.textContent = `当前登录账号：${qq.nickname || 'QQ 音乐用户'}${qq.quality ? ' · 当前音质：' + qq.quality : ''}。下方可直接切换串流音质、电台人声增强与晨间叫醒，也可点「扫码登录/续期」直接远程换号或续期 Cookie。`;
+    qn.textContent = `当前登录账号：${qq.nickname || '汽水音乐用户'}${qq.quality ? ' · 当前音质：' + qq.quality : ''}。下方可直接切换串流音质、电台人声增强与晨间叫醒，也可点「扫码登录/续期」直接远程换号。`;
   } else {
     qp.className = 'pill'; qp.innerHTML = '<i></i>未登录账号';
-    qn.textContent = '当前尚未登录 QQ 音乐会员账号（本机音乐与电台仍可正常播放）。无需走到大屏前，点下方「QQ 扫码登录」或「微信扫码登录」即可远程绑定会员曲库。';
+    qn.textContent = '当前尚未登录汽水音乐账号（本机音乐、推荐歌单与电台仍可正常播放）。可点下方扫码按钮用抖音 App 扫码登录，或绑定独立 qishui-api / sessionid。';
   }
   renderCfgPasswordBox();
   for (const g of [...cfgDirty]) if (!keep.has(g)) cfgDirty.delete(g);
@@ -4809,7 +4809,7 @@ $('btnQqBind').addEventListener('click', async e => {
     const j = await api('api/settings/extra', { method: 'POST', json: { action: 'qq_bind', input: raw }, timeout: 10000 });
     $('qqBindInp').value = '';
     cfgState = j; renderSettings(j, new Set(cfgDirty));
-    toast(j.note || '已绑定 QQ 音乐账号');
+    toast(j.note || '已绑定汽水音乐账号');
   } catch (err) { toast(err.message); }
   finally { b.disabled = false; }
 });
@@ -4957,7 +4957,7 @@ async function startQqQrLogin(mode) {
     cfgUi.qqQrSig = j.qrsig;
     cfgUi.qqQrMode = j.mode || mode;
     const qrStart = Date.now();
-    stEl.textContent = mode === 'wx' ? '请用手机微信扫上方二维码' : '请用手机 QQ 或 QQ 音乐 App 扫上方二维码';
+    stEl.textContent = '请用已登录的抖音 App 扫上方二维码登录汽水音乐';
     const pollOnce = async () => {
       if (!cfgUi.qqQrSig || box.hidden) return;
       if (Date.now() - qrStart > 300000) {
@@ -4980,7 +4980,7 @@ async function startQqQrLogin(mode) {
           stopQqQrPoll();
           box.hidden = true;
           if (cj.extra) { cfgState = cj; renderSettings(cj, new Set(cfgDirty)); } else { loadSettings(); }
-          toast('大屏 QQ 音乐账号登录成功');
+          toast('大屏汽水音乐账号登录成功');
           return;
         }
         if (qr.code === 65) {
@@ -5007,7 +5007,7 @@ $('btnQqLogout').addEventListener('click', e => armTap(e.currentTarget, '再点�
   try {
     const j = await api('api/settings/extra', { method: 'POST', json: { action: 'qq_logout' }, timeout: 8000 });
     cfgState = j; renderSettings(j, new Set(cfgDirty));
-    toast(j.note || '已退出大屏 QQ 音乐账号');
+    toast(j.note || '已退出大屏汽水音乐账号');
   } catch (err) { toast(err.message); }
 }));
 

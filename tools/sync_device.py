@@ -103,8 +103,9 @@ def collect_module_files(selected_modules=None) -> list[dict]:
     add_file("home", DEV_DIR / "home/thinksmart-home.py", "/usr/local/bin/thinksmart-home.py", "root", 0o755)
     add_tree("home", DEV_DIR / "home/web", "/usr/local/share/thinksmart-home", "root")
 
-    # 4. qqmusic
+    # 4. qqmusic (汽水音乐后端 + 电台/白噪音/U盘引擎)
     add_file("qqmusic", DEV_DIR / "qqmusic/thinksmart-qqmusic.py", "/usr/local/bin/thinksmart-qqmusic.py", "root", 0o755)
+    add_file("qqmusic", DEV_DIR / "qqmusic/qishui_provider.py", "/usr/local/bin/qishui_provider.py", "root", 0o644)
     add_tree("qqmusic", DEV_DIR / "qqmusic/web", "/usr/local/share/thinksmart-qqmusic", "root")
 
     # 5. monitor
